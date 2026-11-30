@@ -69,7 +69,7 @@ class Outlier_Coder {
 
   void m_instantiate_uvec_coders(UINTType);
   auto m_encode(double pointwise_bound, double single_limit) -> RTNType;
-  void m_quantize(double single_limit);
+  void m_quantize(double single_limit, double pointwise_bound);
   void m_inverse_quantize();
 };
 

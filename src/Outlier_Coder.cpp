@@ -1,6 +1,8 @@
 #include "Outlier_Coder.h"
 
 #include <algorithm>
+#include <bit>
+#include <cstdlib>
 #include <cassert>
 #include <cfenv>
 #include <cfloat>  // FLT_ROUNDS
@@ -119,7 +121,7 @@ auto sperr::Outlier_Coder::m_encode(double pointwise_bound, double single_limit)
     m_instantiate_uvec_coders(UINTType::UINT64);
 
   // Step 2: quantize the outliers.
-  m_quantize(single_limit);
+  m_quantize(single_limit, pointwise_bound);
 
   // Step 3: integer SPECK encoding.
   std::visit([len = m_total_len](auto&& enc) { enc.set_dims({len, 1, 1}); }, m_encoder);
@@ -204,19 +206,53 @@ void sperr::Outlier_Coder::m_instantiate_uvec_coders(UINTType type)
   }
 }
 
-void sperr::Outlier_Coder::m_quantize(double single_limit)
+void sperr::Outlier_Coder::m_quantize(double single_limit, double pointwise_bound)
 {
   std::visit([len = m_total_len](auto&& vec) { vec.assign(len, 0); }, m_vals_ui);
   m_sign_array.resize(m_total_len);
   m_sign_array.reset_true();
 
+  // Candidate settings are read once per block. The default is the seed encoder.
+  int family = 0;
+  double fraction = 0.0;
+  if (const auto* setting = std::getenv("SPERR_OUTLIER_POLICY"); setting && single_limit > 0.0) {
+    const char* policy = setting;
+    family = *policy - '0';
+    if (policy[0] != '\0' && policy[1] == ':')
+      fraction = std::clamp(std::strtod(policy + 2, nullptr), 0.0, 0.99);
+  }
+
   std::visit(
-      [&los = m_LOS, &signs = m_sign_array, tol = m_tol, single_limit](auto&& vec) {
+      [&los = m_LOS, &signs = m_sign_array, tol = m_tol, single_limit, pointwise_bound,
+       family, fraction](auto&& vec) {
         auto inv = 1.0 / tol;
         for (auto out : los) {
           const double magnitude = std::abs(out.err);
           signs.wbit(out.pos, out.err >= 0);
-          vec[out.pos] = magnitude <= single_limit ? 1 : std::llrint(magnitude * inv);
+          auto code = magnitude <= single_limit ? 1LL : std::llrint(magnitude * inv);
+          const double budget = fraction * pointwise_bound;
+          if (family && code > 1) {
+            const auto admissible = [&](long long candidate) {
+              const double reconstruction = candidate == 1 ? 1.1 : double(candidate) - 0.25;
+              return std::abs(magnitude - reconstruction * tol) <= budget;
+            };
+            if (admissible(1))
+              code = 1;
+            else if (family == 1 && code < (1LL << 52)) {
+              const auto minimum = static_cast<long long>(std::ceil((magnitude - budget) * inv + 0.25));
+              if (minimum >= 2 && minimum < code && admissible(minimum))
+                code = minimum;
+            }
+            else if (family == 2) {
+              const auto lower_power = static_cast<long long>(std::bit_floor(
+                  static_cast<unsigned long long>(code)));
+              if (admissible(lower_power))
+                code = lower_power;
+            }
+            else if (family == 3 && code % 2 && admissible(code - 1))
+              --code;
+          }
+          vec[out.pos] = code;
         }
       },
       m_vals_ui);

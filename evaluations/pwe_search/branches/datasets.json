@@ -302,5 +302,157 @@
       0,
       0
     ]
+  },
+  {
+    "id": "miranda/density/full",
+    "split": "full",
+    "file": "density.d64",
+    "dtype": "<f8",
+    "shape": [
+      256,
+      384,
+      384
+    ],
+    "roi": [
+      [
+        0,
+        256
+      ],
+      [
+        0,
+        384
+      ],
+      [
+        0,
+        384
+      ]
+    ],
+    "source": "https://huggingface.co/datasets/sdrbench/miranda/resolve/main/256x384x384/density.d64",
+    "source_sha256": "efa4b4120f8dd63734b026538e1cc6ea4fadc7fc2d7b8d14ae1ba81629eb6237",
+    "sample_file_sha256": "efa4b4120f8dd63734b026538e1cc6ea4fadc7fc2d7b8d14ae1ba81629eb6237",
+    "source_shape": [
+      256,
+      384,
+      384
+    ],
+    "source_zyx_offset": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "nyx/baryon_density/full",
+    "split": "full",
+    "file": "baryon_density.f32",
+    "dtype": "<f4",
+    "shape": [
+      512,
+      512,
+      512
+    ],
+    "roi": [
+      [
+        0,
+        512
+      ],
+      [
+        0,
+        512
+      ],
+      [
+        0,
+        512
+      ]
+    ],
+    "source": "https://huggingface.co/datasets/sdrbench/nyx/resolve/main/512x512x512/baryon_density.f32",
+    "source_sha256": "352856560d319c207622662484d358bce2198282de4a50c7d5963b97a4f2986d",
+    "sample_file_sha256": "352856560d319c207622662484d358bce2198282de4a50c7d5963b97a4f2986d",
+    "source_shape": [
+      512,
+      512,
+      512
+    ],
+    "source_zyx_offset": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "scale-letkf/T/full",
+    "split": "full",
+    "file": "T-98x1200x1200.f32",
+    "dtype": "<f4",
+    "shape": [
+      98,
+      1200,
+      1200
+    ],
+    "roi": [
+      [
+        0,
+        98
+      ],
+      [
+        0,
+        1200
+      ],
+      [
+        0,
+        1200
+      ]
+    ],
+    "source": "https://huggingface.co/datasets/sdrbench/scale-letkf/resolve/main/98x1200x1200/T-98x1200x1200.f32",
+    "source_sha256": "3c1d60a034dea48dcf279c8509434f2ec54a126c167a718767c98c0abb2290b0",
+    "sample_file_sha256": "3c1d60a034dea48dcf279c8509434f2ec54a126c167a718767c98c0abb2290b0",
+    "source_shape": [
+      98,
+      1200,
+      1200
+    ],
+    "source_zyx_offset": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "hurricane-isabel/P/full",
+    "split": "full",
+    "file": "Pf48.bin.f32",
+    "dtype": "<f4",
+    "shape": [
+      100,
+      500,
+      500
+    ],
+    "roi": [
+      [
+        0,
+        100
+      ],
+      [
+        0,
+        500
+      ],
+      [
+        0,
+        500
+      ]
+    ],
+    "source": "https://huggingface.co/datasets/sdrbench/hurricane-isabel/resolve/main/100x500x500/Pf48.bin.f32",
+    "source_sha256": "aeab396bf9c565544880ddeb665a4d98f9aeb65619a869adfea3936b46c2aff3",
+    "sample_file_sha256": "aeab396bf9c565544880ddeb665a4d98f9aeb65619a869adfea3936b46c2aff3",
+    "source_shape": [
+      100,
+      500,
+      500
+    ],
+    "source_zyx_offset": [
+      0,
+      0,
+      0
+    ]
   }
 ]

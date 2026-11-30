@@ -38,6 +38,35 @@ TEST(SPECK2D_FLT, PointwiseBoundAfterFloatRounding)
 }
 
 
+TEST(SPECK2D_FLT, PointwiseBoundAfterDoubleRounding)
+{
+  constexpr size_t side = 32;
+  const sperr::dims_type dims = {side, side, 1};
+  // Nearby values above 1.0 are one double ULP apart.
+  constexpr double tolerance = 1.9e-16;
+  std::vector<double> input(side * side);
+  for (size_t i = 0; i < input.size(); ++i)
+    input[i] = 1.0 + static_cast<double>((i * 37 + i / side * 17) % 193) * 0x1p-52;
+
+  sperr::SPECK2D_FLT encoder;
+  encoder.set_dims(dims);
+  encoder.set_tolerance(tolerance);
+  encoder.copy_data(input.data(), input.size());
+  ASSERT_EQ(encoder.compress(), sperr::RTNType::Good);
+  sperr::vec8_type stream;
+  encoder.append_encoded_bitstream(stream);
+
+  sperr::SPECK2D_FLT decoder;
+  decoder.set_dims(dims);
+  ASSERT_EQ(decoder.use_bitstream(stream.data(), stream.size()), sperr::RTNType::Good);
+  ASSERT_EQ(decoder.decompress(), sperr::RTNType::Good);
+  const auto& values = decoder.view_decoded_data();
+  ASSERT_EQ(values.size(), input.size());
+  for (size_t i = 0; i < input.size(); ++i)
+    EXPECT_EQ(values[i], input[i]);
+}
+
+
 //
 // Test a constant data field
 //

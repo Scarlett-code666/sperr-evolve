@@ -1,7 +1,6 @@
 #include "Outlier_Coder.h"
 
 #include <algorithm>
-#include <bit>
 #include <cstdlib>
 #include <cassert>
 #include <cfenv>
@@ -244,8 +243,7 @@ void sperr::Outlier_Coder::m_quantize(double single_limit, double pointwise_boun
                 code = minimum;
             }
             else if (family == 2) {
-              const auto lower_power = static_cast<long long>(std::bit_floor(
-                  static_cast<unsigned long long>(code)));
+              const auto lower_power = 1LL << sperr::msb_position(static_cast<uint64_t>(code));
               if (admissible(lower_power))
                 code = lower_power;
             }

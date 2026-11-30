@@ -468,17 +468,18 @@ auto sperr::SPECK_FLT::compress() -> RTNType
 
   m_has_outlier = false;
 
-  // float inputs can also be reconstructed as float by the public API.
-  // Reserve the final rounding error before selecting the wavelet step.
+  // Account for rounding when the decoder restores the mean or narrows to float.
   double pointwise_bound = m_quality;
-  if (m_mode == CompMode::PWE && m_source_is_float) {
+  if (m_mode == CompMode::PWE) {
     double peak = 0.0;
     for (double value : m_vals_d)
       peak = std::max(peak, std::abs(value));
-    const double rounding = std::max(double(std::numeric_limits<float>::denorm_min()),
-                                     (peak + m_quality) * 0x1p-24);
-    // The original float is itself a rounding candidate, so nearest rounding
-    // at most doubles its distance from the unrounded reconstruction.
+    const double rounding = m_source_is_float
+        ? std::max(double(std::numeric_limits<float>::denorm_min()),
+                   (peak + m_quality) * 0x1p-24)
+        : std::max(std::numeric_limits<double>::denorm_min(),
+                   (peak + m_quality) * 0x1p-53);
+    // Each original value is itself a nearest-rounding candidate.
     pointwise_bound = std::max(0.5 * m_quality, m_quality - rounding);
   }
 

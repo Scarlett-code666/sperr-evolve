@@ -1,0 +1,28 @@
+--- a/src/Outlier_Coder.cpp
++++ b/src/Outlier_Coder.cpp
+@@ -77,7 +77,7 @@
+ {
+   // Code 1 reconstructs to 1.1 times the correction scale. Prefer this
+   // one-bit magnitude when its residual is within the pointwise bound.
+-  const double single_limit = 1.1 * m_tol + 0.8 * pointwise_bound;
++  const double single_limit = 1.1 * m_tol + 0.98 * pointwise_bound;
+   return m_encode(pointwise_bound, single_limit);
+ }
+ 
+@@ -216,7 +216,15 @@
+         for (auto out : los) {
+           const double magnitude = std::abs(out.err);
+           signs.wbit(out.pos, out.err >= 0);
+-          vec[out.pos] = magnitude <= single_limit ? 1 : std::llrint(magnitude * inv);
++          if (single_limit == 0)
++            vec[out.pos] = std::llrint(magnitude * inv);
++          else if (magnitude <= single_limit)
++            vec[out.pos] = 1;
++          else {
++            const double margin = single_limit - 1.1 * tol;
++            const auto code = std::ceil((magnitude - margin) * inv + 0.25);
++            vec[out.pos] = std::max(2.0, code);
++          }
+         }
+       },
+       m_vals_ui);

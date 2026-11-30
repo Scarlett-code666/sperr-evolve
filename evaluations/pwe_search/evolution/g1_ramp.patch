@@ -1,0 +1,11 @@
+--- a/src/SPECK_FLT.cpp
++++ b/src/SPECK_FLT.cpp
+@@ -296,7 +296,7 @@
+         small += std::abs(m_vals_d[pos]) < param;
+       }
+       // Both factors keep 0.75 * (q / 1.5) strictly below the PWE tolerance.
+-      return param * (small * 5 >= samples ? 1.95 : 1.65);
++      return param * (1.65 + 0.30 * std::min(1.0, 4.0 * small / samples));
+     }
+     case CompMode::Rate:
+       // This should be the most frequent case, where a `q` is calculated to results in making

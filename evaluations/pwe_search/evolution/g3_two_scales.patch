@@ -1,0 +1,33 @@
+--- a/src/SPECK_FLT.cpp
++++ b/src/SPECK_FLT.cpp
+@@ -291,12 +291,17 @@
+       const size_t stride = m_vals_d.size() / samples;
+       const size_t remainder = m_vals_d.size() % samples;
+       size_t small = 0;
++      size_t near_zero = 0;
+       for (size_t i = 0; i < samples; ++i) {
+         const size_t pos = i * stride + i * remainder / samples;
+-        small += std::abs(m_vals_d[pos]) < param;
++        const double magnitude = std::abs(m_vals_d[pos]);
++        small += magnitude < param;
++        near_zero += magnitude < 2.0 * param;
+       }
+       // Both factors keep 0.75 * (q / 1.5) strictly below the PWE tolerance.
+-      return param * (small * 5 >= samples ? 1.95 : 1.65);
++      if (small * 5 >= samples)
++        return 1.95 * param;
++      return param * (near_zero * 12 >= samples ? 1.8 : 1.65);
+     }
+     case CompMode::Rate:
+       // This should be the most frequent case, where a `q` is calculated to results in making
+--- a/src/Outlier_Coder.cpp
++++ b/src/Outlier_Coder.cpp
+@@ -77,7 +77,7 @@
+ {
+   // Code 1 reconstructs to 1.1 times the correction scale. Prefer this
+   // one-bit magnitude when its residual is within the pointwise bound.
+-  const double single_limit = 1.1 * m_tol + 0.8 * pointwise_bound;
++  const double single_limit = 1.1 * m_tol + 0.98 * pointwise_bound;
+   return m_encode(pointwise_bound, single_limit);
+ }
+ 

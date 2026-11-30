@@ -1,0 +1,32 @@
+--- a/src/SPECK_FLT.cpp
++++ b/src/SPECK_FLT.cpp
+@@ -2,6 +2,8 @@
+ 
+ #include <algorithm>
+ #include <cassert>
++#include <cstdlib>
++#include <string_view>
+ #include <cfenv>
+ #include <cfloat>  // FLT_ROUNDS
+ #include <cmath>
+@@ -289,6 +291,20 @@
+         small += std::abs(m_vals_d[pos]) < param;
+       }
+       // Both factors keep 0.75 * (q / 1.5) strictly below the PWE tolerance.
++      const char* variable = std::getenv("SPERR_PROBE_FACTOR");
++      const std::string_view rule = variable ? variable : "candidate";
++      for (double factor : {1.2, 1.5, 1.65, 1.8, 1.95}) {
++        if (!rule.empty() && rule.front() == '1' && std::atof(variable) == factor)
++          return param * factor;
++      }
++      // a020 means a 20% threshold with a dense-block multiplier of 1.8.
++      // a20 uses the same threshold with a dense-block multiplier of 1.65.
++      if (rule == "a20" || rule == "a40" || rule == "a60" ||
++          rule == "a020" || rule == "a040" || rule == "a060") {
++        const int percent = std::atoi(variable + 1);
++        const double dense = rule[1] == '0' ? 1.8 : 1.65;
++        return param * (small * 100 >= samples * percent ? 1.95 : dense);
++      }
+       return param * (small * 5 >= samples ? 1.95 : 1.65);
+     }
+     case CompMode::Rate:

@@ -1,0 +1,56 @@
+--- a/src/SPECK_FLT.cpp
++++ b/src/SPECK_FLT.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include <algorithm>
+ #include <cassert>
++#include <cstdlib>
+ #include <cfenv>
+ #include <cfloat>  // FLT_ROUNDS
+ #include <cmath>
+@@ -285,18 +286,11 @@
+       return q;
+     }
+     case CompMode::PWE: {
+-      // Probe the transformed block. Sparse coefficient fields generally benefit
+-      // from a coarser wavelet step, even after paying for outlier corrections.
+-      const size_t samples = std::min<size_t>(128, m_vals_d.size());
+-      const size_t stride = m_vals_d.size() / samples;
+-      const size_t remainder = m_vals_d.size() % samples;
+-      size_t small = 0;
+-      for (size_t i = 0; i < samples; ++i) {
+-        const size_t pos = i * stride + i * remainder / samples;
+-        small += std::abs(m_vals_d[pos]) < param;
+-      }
+-      // Both factors keep 0.75 * (q / 1.5) strictly below the PWE tolerance.
+-      return param * (small * 5 >= samples ? 1.95 : 1.65);
++      const char* text = std::getenv("SPERR_ORACLE_FACTOR");
++      double factor = text ? std::atof(text) : 1.5;
++      if (!(factor >= 1.0 && factor <= 1.95))
++        std::abort();
++      return factor * param;
+     }
+     case CompMode::Rate:
+       // This should be the most frequent case, where a `q` is calculated to results in making
+@@ -436,19 +430,8 @@
+ 
+   m_has_outlier = false;
+ 
+-  // float inputs can also be reconstructed as float by the public API.
+-  // Reserve the final rounding error before selecting the wavelet step.
+-  double pointwise_bound = m_quality;
+-  if (m_mode == CompMode::PWE && m_source_is_float) {
+-    double peak = 0.0;
+-    for (double value : m_vals_d)
+-      peak = std::max(peak, std::abs(value));
+-    const double rounding = std::max(double(std::numeric_limits<float>::denorm_min()),
+-                                     (peak + m_quality) * 0x1p-24);
+-    // The original float is itself a rounding candidate, so nearest rounding
+-    // at most doubles its distance from the unrounded reconstruction.
+-    pointwise_bound = std::max(0.5 * m_quality, m_quality - rounding);
+-  }
++  // The oracle driver supplies one guarded bound for the whole field.
++  const double pointwise_bound = m_quality;
+ 
+   // Step 1: data goes through the conditioner
+   //    Believe it or not, there are constant fields passed in for compression!

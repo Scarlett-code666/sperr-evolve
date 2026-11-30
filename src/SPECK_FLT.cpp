@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "SPECK_FLT.h"
 
 #include <algorithm>
@@ -369,16 +370,47 @@ auto sperr::SPECK_FLT::m_midtread_quantize() -> RTNType
   std::visit([total_vals](auto&& vec) { vec.resize(total_vals); }, m_vals_ui);
   m_sign_array.resize(total_vals);
 
+  // Prune small coefficients before rounding. Apply the experiment only in PWE mode.
+  int family = 0;
+  double threshold = 0.0;
+  if (const auto* setting = std::getenv("SPERR_COEFFICIENT_POLICY");
+      setting && m_mode == CompMode::PWE) {
+    family = *setting - '0';
+    if (setting[0] != '\0' && setting[1] == ':')
+      threshold = std::clamp(std::strtod(setting + 2, nullptr), 0.0, 8.0);
+  }
+
   std::visit(
-      [&vals_d = m_vals_d, &signs = m_sign_array, q = m_q](auto&& vec) {
+      [&vals_d = m_vals_d, &signs = m_sign_array, q = m_q, dims = m_dims,
+       family, threshold](auto&& vec) {
         auto inv = 1.0 / q;
+        const auto quantize = [&](size_t i) {
+          const double scaled = vals_d[i] * inv;
+          const double magnitude = std::abs(scaled);
+          if (family == 1 && magnitude < threshold)
+            return 0LL;
+          // Protect the low-x half of the coefficient array and the smooth scales it contains.
+          if (family == 2 && dims[0] > 1 && i % dims[0] >= (dims[0] + 1) / 2 &&
+              magnitude < threshold)
+            return 0LL;
+          // Prefer zeros when the adjacent x coefficients are also small.
+          if (family == 3 && dims[0] > 1 && magnitude < threshold) {
+            const size_t x = i % dims[0];
+            const bool left = x == 0 || std::abs(vals_d[i - 1] * inv) < threshold;
+            const bool right = x + 1 == dims[0] || i + 1 == vals_d.size() ||
+                               std::abs(vals_d[i + 1] * inv) < threshold;
+            if (left && right)
+              return 0LL;
+          }
+          return std::llrint(scaled);
+        };
         auto bits_x64 = vals_d.size() - vals_d.size() % 64;
 
         // Process 64 values at a time.
         for (size_t i = 0; i < bits_x64; i += 64) {
           auto bits64 = uint64_t{0};
           for (size_t j = 0; j < 64; j++) {
-            auto ll = std::llrint(vals_d[i + j] * inv);
+            auto ll = quantize(i + j);
             bits64 |= uint64_t{ll >= 0} << j;
             vec[i + j] = std::abs(ll);
           }
@@ -387,7 +419,7 @@ auto sperr::SPECK_FLT::m_midtread_quantize() -> RTNType
 
         // Process the remaining bits.
         for (size_t i = bits_x64; i < vals_d.size(); i++) {
-          auto ll = std::llrint(vals_d[i] * inv);
+          auto ll = quantize(i);
           signs.wbit(i, (ll >= 0));
           vec[i] = std::abs(ll);
         }

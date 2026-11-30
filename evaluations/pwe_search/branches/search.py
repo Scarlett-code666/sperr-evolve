@@ -6,8 +6,7 @@ import json
 from pathlib import Path
 import subprocess
 
-from run import library
-from run import run, save
+from run import library, run, save
 
 
 def shapes(first, results):
@@ -60,7 +59,7 @@ def policies(direction, first, results, generation):
 
 def prior_candidates(path):
     results = []
-    for report in path.glob('g*/*.csv'):
+    for report in sorted(path.glob('g*/*.csv')):
         with report.open() as source:
             rows = list(csv.DictReader(source))
         if rows and all(row['valid'] == 'True' for row in rows):

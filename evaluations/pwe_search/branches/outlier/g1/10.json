@@ -1,0 +1,5 @@
+{
+  "environment": {
+    "SPERR_OUTLIER_POLICY": "3:0.65"
+  }
+}

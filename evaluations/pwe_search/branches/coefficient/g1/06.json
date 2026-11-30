@@ -1,0 +1,5 @@
+{
+  "environment": {
+    "SPERR_COEFFICIENT_POLICY": "2:0.9"
+  }
+}

@@ -95,7 +95,7 @@ def save(output, rows):
     if not rows:
         raise ValueError('empty evaluation split')
     with output.open('w', newline='') as dest:
-        writer = csv.DictWriter(dest, list(rows[0]))
+        writer = csv.DictWriter(dest, list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 

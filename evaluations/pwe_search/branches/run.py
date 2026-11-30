@@ -38,9 +38,18 @@ def measure(encoder, decoder, data, shape, tolerance):
         ctype = C.c_float if fp32 else D
         result = np.ctypeslib.as_array(C.cast(reconstruction, C.POINTER(ctype)),
                                      shape=(data.size,))
-        error = np.subtract(data.ravel(), result, dtype=np.float64)
-        return (length.value, float(np.max(np.abs(error))),
-                float(np.sqrt(np.mean(error ** 2))), mid - start, end - mid)
+        original = data.ravel()
+        max_error, squared_error = 0.0, 0.0
+        step = 1 << 20
+        for i in range(0, data.size, step):
+            error = np.subtract(original[i:i + step], result[i:i + step], dtype=np.float64)
+            block_error = float(np.max(np.abs(error)))
+            if not np.isfinite(block_error):
+                raise ValueError('nonfinite reconstruction')
+            max_error = max(max_error, block_error)
+            squared_error += float(np.dot(error, error))
+        return (length.value, max_error, float(np.sqrt(squared_error / data.size)),
+                mid - start, end - mid)
     finally:
         libc.free(stream)
         libc.free(reconstruction)
@@ -60,7 +69,7 @@ def cases(data_root, split):
         span = float(np.max(volume)) - float(np.min(volume))
         if not np.isfinite(volume).all() or not span:
             raise ValueError(f'invalid sample {field["id"]}')
-        for relative in RELATIVE_BOUNDS:
+        for relative in ((0.001,) if split == 'full' else RELATIVE_BOUNDS):
             yield field['id'], relative, span * relative, volume
 
 

@@ -1,0 +1,35 @@
+[
+  {
+    "id": "combined-g2-128x96x32-6-0.75",
+    "mode": "pwe",
+    "chunk_xyz": [
+      128,
+      96,
+      32
+    ],
+    "environment": {
+      "SPERR_COEFFICIENT_POLICY": "6:0.75"
+    }
+  },
+  {
+    "id": "combined-geometry-only",
+    "mode": "pwe",
+    "chunk_xyz": [
+      128,
+      96,
+      32
+    ]
+  },
+  {
+    "id": "combined-quant-only",
+    "mode": "pwe",
+    "chunk_xyz": [
+      64,
+      64,
+      64
+    ],
+    "environment": {
+      "SPERR_COEFFICIENT_POLICY": "6:0.75"
+    }
+  }
+]

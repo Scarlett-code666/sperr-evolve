@@ -1,0 +1,13 @@
+{
+  "id": "psnr-g2-96cube-global",
+  "mode": "psnr",
+  "chunk_xyz": [
+    96,
+    96,
+    96
+  ],
+  "environment": {
+    "SPERR_PSNR_RANGE_BLEND": "1",
+    "SPERR_PSNR_STEP_SCALE": "1"
+  }
+}

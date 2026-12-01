@@ -1,0 +1,14 @@
+[
+  {
+    "id": "quant-g2-6-0.71",
+    "mode": "pwe",
+    "chunk_xyz": [
+      32,
+      32,
+      32
+    ],
+    "environment": {
+      "SPERR_COEFFICIENT_POLICY": "6:0.71"
+    }
+  }
+]

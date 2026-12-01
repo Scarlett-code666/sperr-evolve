@@ -1,0 +1,9 @@
+{
+  "id": "psnr-geometry-only",
+  "mode": "psnr",
+  "chunk_xyz": [
+    128,
+    96,
+    32
+  ]
+}

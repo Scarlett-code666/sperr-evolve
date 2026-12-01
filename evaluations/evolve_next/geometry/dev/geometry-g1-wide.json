@@ -1,0 +1,9 @@
+{
+  "id": "geometry-g1-wide",
+  "mode": "pwe",
+  "chunk_xyz": [
+    128,
+    64,
+    64
+  ]
+}

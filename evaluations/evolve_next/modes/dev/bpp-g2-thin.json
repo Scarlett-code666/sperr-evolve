@@ -1,0 +1,9 @@
+{
+  "id": "bpp-g2-thin",
+  "mode": "bpp",
+  "chunk_xyz": [
+    128,
+    96,
+    32
+  ]
+}

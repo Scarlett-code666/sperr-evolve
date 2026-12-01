@@ -1,0 +1,9 @@
+{
+  "id": "quant-seed",
+  "mode": "pwe",
+  "chunk_xyz": [
+    32,
+    32,
+    32
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "geometry-g1-thin",
+  "mode": "pwe",
+  "chunk_xyz": [
+    96,
+    96,
+    32
+  ]
+}

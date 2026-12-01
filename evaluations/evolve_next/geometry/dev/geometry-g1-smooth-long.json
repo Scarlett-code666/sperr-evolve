@@ -1,0 +1,10 @@
+{
+  "id": "geometry-g1-smooth-long",
+  "mode": "pwe",
+  "chunk_xyz": [
+    112,
+    64,
+    32
+  ],
+  "orient": "smooth-long"
+}

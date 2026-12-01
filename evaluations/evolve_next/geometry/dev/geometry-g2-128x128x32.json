@@ -1,0 +1,9 @@
+{
+  "id": "geometry-g2-128x128x32",
+  "mode": "pwe",
+  "chunk_xyz": [
+    128,
+    128,
+    32
+  ]
+}

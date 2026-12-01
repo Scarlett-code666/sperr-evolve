@@ -1,0 +1,7 @@
+{
+  "id": "psnr-g1-blend-0.25",
+  "mode": "psnr",
+  "environment": {
+    "SPERR_PSNR_RANGE_BLEND": "0.25"
+  }
+}

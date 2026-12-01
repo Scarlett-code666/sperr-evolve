@@ -2,12 +2,64 @@
 
 #include <algorithm>  // std::all_of()
 #include <cassert>
+#include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <numeric>  // std::accumulate()
 
 #ifdef USE_OMP
 #include <omp.h>
 #endif
+
+
+namespace {
+
+// Probe directional differences or within-block ranges on a regular grid.
+template <typename T>
+auto sample_activity(const T* values,
+                     const sperr::dims_type& dims,
+                     const std::array<size_t, 6>& chunk,
+                     bool use_differences) -> double
+{
+  double activity = 0;
+  double low = std::numeric_limits<double>::infinity();
+  double high = -low;
+  size_t differences = 0;
+  const auto sx = std::max(size_t{1}, chunk[1] / 4);
+  const auto sy = std::max(size_t{1}, chunk[3] / 4);
+  const auto sz = std::max(size_t{1}, chunk[5] / 4);
+  const auto layer = dims[0] * dims[1];
+  for (size_t z = 0; z < chunk[5]; z += sz) {
+    for (size_t y = 0; y < chunk[3]; y += sy) {
+      const auto row = (chunk[4] + z) * layer + (chunk[2] + y) * dims[0] + chunk[0];
+      for (size_t x = 0; x < chunk[1]; x += sx) {
+        const auto pos = row + x;
+        const double value = values[pos];
+        if (!use_differences) {
+          low = std::min(low, value);
+          high = std::max(high, value);
+        }
+        else {
+          if (x + 1 < chunk[1]) {
+            activity += std::abs(value - double(values[pos + 1]));
+            ++differences;
+          }
+          if (y + 1 < chunk[3]) {
+            activity += std::abs(value - double(values[pos + dims[0]]));
+            ++differences;
+          }
+          if (z + 1 < chunk[5]) {
+            activity += std::abs(value - double(values[pos + layer]));
+            ++differences;
+          }
+        }
+      }
+    }
+  }
+  return use_differences ? activity / std::max(size_t{1}, differences) : high - low;
+}
+
+}  // namespace
 
 void sperr::SPERR3D_OMP_C::set_num_threads(size_t n)
 {
@@ -76,6 +128,52 @@ auto sperr::SPERR3D_OMP_C::compress(const T* buf, size_t buf_len) -> RTNType
   const auto chunk_idx = sperr::chunk_volume(m_dims, m_chunk_dims);
   const auto num_chunks = chunk_idx.size();
 
+  double psnr_range_blend = 0.0;
+  double field_range = 0.0;
+  if (m_mode == CompMode::PSNR && num_chunks > 1) {
+    if (const auto* setting = std::getenv("SPERR_PSNR_RANGE_BLEND")) {
+      const auto blend = std::strtod(setting, nullptr);
+      if (blend > 0.0 && blend <= 1.0) {
+        psnr_range_blend = blend;
+        const auto [lo, hi] = std::minmax_element(buf, buf + buf_len);
+        field_range = double(*hi) - double(*lo);
+      }
+    }
+  }
+
+  auto block_rates = std::vector<double>{};
+  if (m_mode == CompMode::Rate && num_chunks > 1) {
+    if (const auto* setting = std::getenv("SPERR_BPP_ALLOCATION")) {
+      const bool use_differences = setting[0] == 'd';
+      const bool recognized = (use_differences || setting[0] == 'r') && setting[1] == ':';
+      const double mix = recognized ? std::strtod(setting + 2, nullptr) : 0.0;
+      if (mix > 0.0 && mix <= 0.95) {
+        block_rates.reserve(num_chunks);
+        double weighted_sum = 0;
+        for (const auto& chunk : chunk_idx) {
+          const double weight = std::sqrt(sample_activity(buf, m_dims, chunk, use_differences));
+          const auto count = chunk[1] * chunk[3] * chunk[5];
+          block_rates.push_back(weight);
+          weighted_sum += weight * count;
+        }
+        if (std::isfinite(weighted_sum) && weighted_sum > 0) {
+          const double mean = weighted_sum / buf_len;
+          for (size_t i = 0; i < num_chunks; ++i) {
+            const auto& chunk = chunk_idx[i];
+            const auto count = chunk[1] * chunk[3] * chunk[5];
+            const double rate = m_quality * ((1.0 - mix) + mix * block_rates[i] / mean);
+            // A zero SPECK bit budget means unlimited. Keep at least one bit
+            // for every block that uses adaptive allocation.
+            block_rates[i] = std::max(rate, 1.0 / count);
+          }
+        }
+        else {
+          block_rates.clear();
+        }
+      }
+    }
+  }
+
   // Let's prepare some data structures for compression!
   auto chunk_rtn = std::vector<RTNType>(num_chunks, RTNType::Good);
   m_encoded_streams.resize(num_chunks);
@@ -102,17 +200,25 @@ auto sperr::SPERR3D_OMP_C::compress(const T* buf, size_t buf_len) -> RTNType
     // Gather data for this chunk, Setup compressor parameters, and compress!
     auto chunk = m_gather_chunk<T>(buf, m_dims, chunk_idx[i]);
     assert(!chunk.empty());
+    double block_psnr = m_quality;
+    if (field_range > 0.0 && std::isfinite(field_range)) {
+      const auto [lo, hi] = std::minmax_element(chunk.cbegin(), chunk.cend());
+      const double local_range = *hi - *lo;
+      if (local_range > 0.0)
+        block_psnr = std::max(1.0, m_quality + 20 * psnr_range_blend *
+                                               (std::log10(local_range) - std::log10(field_range)));
+    }
     compressor->take_data(std::move(chunk), std::is_same_v<T, float>);
     compressor->set_dims({chunk_idx[i][1], chunk_idx[i][3], chunk_idx[i][5]});
     switch (m_mode) {
       case CompMode::PSNR:
-        compressor->set_psnr(m_quality);
+        compressor->set_psnr(block_psnr);
         break;
       case CompMode::PWE:
         compressor->set_tolerance(m_quality);
         break;
       case CompMode::Rate:
-        compressor->set_bitrate(m_quality);
+        compressor->set_bitrate(block_rates.empty() ? m_quality : block_rates[i]);
         break;
 #ifdef EXPERIMENTING
       case CompMode::DirectQ:

@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "SPECK_FLT.h"
 
 #include <algorithm>
@@ -282,6 +283,11 @@ auto sperr::SPECK_FLT::m_estimate_q(double param, bool high_prec) const -> doubl
       auto q = 2.0 * std::sqrt(t_mse * 3.0);
       while (m_estimate_mse_midtread(q) > t_mse)
         q /= std::exp2(0.25);  // Four adjustments would effectively halve q.
+      if (const auto* setting = std::getenv("SPERR_PSNR_STEP_SCALE")) {
+        const double scale = std::strtod(setting, nullptr);
+        if (scale >= 0.5 && scale <= 2.0)
+          q *= scale;
+      }
       return q;
     }
     case CompMode::PWE: {

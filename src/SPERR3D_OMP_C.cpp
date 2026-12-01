@@ -164,7 +164,7 @@ auto sperr::SPERR3D_OMP_C::compress(const T* buf, size_t buf_len) -> RTNType
             const double rate = m_quality * ((1.0 - mix) + mix * block_rates[i] / mean);
             // A zero SPECK bit budget means unlimited. Keep at least one bit
             // for every block that uses adaptive allocation.
-            block_rates[i] = std::max(rate, 1.0 / count);
+            block_rates[i] = std::max(rate, 2.0 / count);
           }
         }
         else {

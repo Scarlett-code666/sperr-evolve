@@ -1,0 +1,9 @@
+{
+  "id": "bpp-g1-64cube",
+  "mode": "bpp",
+  "chunk_xyz": [
+    64,
+    64,
+    64
+  ]
+}

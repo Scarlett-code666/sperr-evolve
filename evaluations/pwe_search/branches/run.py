@@ -17,7 +17,7 @@ from evaluate import library, libc, P, Z, D
 RELATIVE_BOUNDS = (0.01, 0.001, 0.0001)
 
 
-def measure(encoder, decoder, data, shape, tolerance):
+def measure(encoder, decoder, data, shape, tolerance, mode=3):
     stream, reconstruction, length = P(), P(), Z()
     actual_dims = (Z(), Z(), Z())
     dims = data.shape[::-1]
@@ -25,7 +25,7 @@ def measure(encoder, decoder, data, shape, tolerance):
     start = time.perf_counter_ns()
     try:
         status = encoder.sperr_comp_3d(data.ctypes.data, fp32, *dims, *shape,
-                                      3, tolerance, 1, C.byref(stream), C.byref(length))
+                                      mode, tolerance, 1, C.byref(stream), C.byref(length))
         mid = time.perf_counter_ns()
         if status:
             raise RuntimeError(f'compression status {status}')

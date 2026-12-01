@@ -1,0 +1,13 @@
+{
+  "id": "psnr-g2-96cube-half",
+  "mode": "psnr",
+  "chunk_xyz": [
+    96,
+    96,
+    96
+  ],
+  "environment": {
+    "SPERR_PSNR_RANGE_BLEND": "0.5",
+    "SPERR_PSNR_STEP_SCALE": "1"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "psnr-g2-128cube-75",
+  "mode": "psnr",
+  "chunk_xyz": [
+    128,
+    128,
+    128
+  ],
+  "environment": {
+    "SPERR_PSNR_RANGE_BLEND": "0.75",
+    "SPERR_PSNR_STEP_SCALE": "1"
+  }
+}

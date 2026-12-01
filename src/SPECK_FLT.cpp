@@ -418,7 +418,7 @@ auto sperr::SPECK_FLT::m_midtread_quantize() -> RTNType
           }
           if (family == 4) {
             const double offset = std::min(threshold, 0.499);
-            const auto code = static_cast<long long>(std::floor(magnitude + offset));
+            const auto code = std::llrint(std::floor(magnitude + offset));
             return std::signbit(scaled) ? -code : code;
           }
           if (family == 5 && magnitude < threshold) {

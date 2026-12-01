@@ -1,0 +1,12 @@
+{
+  "id": "combined-g1-64x64x64-4-0.44",
+  "mode": "pwe",
+  "chunk_xyz": [
+    64,
+    64,
+    64
+  ],
+  "environment": {
+    "SPERR_COEFFICIENT_POLICY": "4:0.44"
+  }
+}

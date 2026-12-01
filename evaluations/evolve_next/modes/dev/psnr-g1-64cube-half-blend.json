@@ -1,0 +1,12 @@
+{
+  "id": "psnr-g1-64cube-half-blend",
+  "mode": "psnr",
+  "chunk_xyz": [
+    64,
+    64,
+    64
+  ],
+  "environment": {
+    "SPERR_PSNR_RANGE_BLEND": "0.5"
+  }
+}

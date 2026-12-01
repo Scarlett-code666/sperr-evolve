@@ -1,0 +1,24 @@
+[
+  {
+    "id": "psnr-g2-thin-global",
+    "mode": "psnr",
+    "chunk_xyz": [
+      128,
+      96,
+      32
+    ],
+    "environment": {
+      "SPERR_PSNR_RANGE_BLEND": "1",
+      "SPERR_PSNR_STEP_SCALE": "1"
+    }
+  },
+  {
+    "id": "psnr-geometry-only",
+    "mode": "psnr",
+    "chunk_xyz": [
+      128,
+      96,
+      32
+    ]
+  }
+]

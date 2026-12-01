@@ -1,0 +1,12 @@
+{
+  "id": "bpp-g2-128cube-d-025",
+  "mode": "bpp",
+  "chunk_xyz": [
+    128,
+    128,
+    128
+  ],
+  "environment": {
+    "SPERR_BPP_ALLOCATION": "d:0.25"
+  }
+}

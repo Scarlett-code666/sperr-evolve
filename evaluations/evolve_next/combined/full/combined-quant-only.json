@@ -1,0 +1,12 @@
+{
+  "id": "combined-quant-only",
+  "mode": "pwe",
+  "chunk_xyz": [
+    64,
+    64,
+    64
+  ],
+  "environment": {
+    "SPERR_COEFFICIENT_POLICY": "6:0.75"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "id": "psnr-g1-step-1.08",
+  "mode": "psnr",
+  "environment": {
+    "SPERR_PSNR_STEP_SCALE": "1.08"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "id": "bpp-g1-r-0.55",
+  "mode": "bpp",
+  "environment": {
+    "SPERR_BPP_ALLOCATION": "r:0.55"
+  }
+}

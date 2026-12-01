@@ -380,6 +380,20 @@ auto sperr::SPECK_FLT::m_midtread_quantize() -> RTNType
       threshold = std::clamp(std::strtod(setting + 2, nullptr), 0.0, 8.0);
   }
 
+  // Family 6 uses a stronger dead zone only where coefficients cluster near
+  // zero. Probing the entire block avoids assuming a fixed subband layout.
+  if (family == 6) {
+    const size_t stride = std::max(size_t{1}, m_vals_d.size() / 256);
+    size_t small = 0;
+    size_t count = 0;
+    for (size_t i = stride / 2; i < m_vals_d.size(); i += stride) {
+      small += std::abs(m_vals_d[i]) < m_q;
+      ++count;
+    }
+    if (count)
+      threshold = 0.5 + (threshold - 0.5) * static_cast<double>(small) / count;
+  }
+
   std::visit(
       [&vals_d = m_vals_d, &signs = m_sign_array, q = m_q, dims = m_dims,
        family, threshold](auto&& vec) {
@@ -387,7 +401,7 @@ auto sperr::SPECK_FLT::m_midtread_quantize() -> RTNType
         const auto quantize = [&](size_t i) {
           const double scaled = vals_d[i] * inv;
           const double magnitude = std::abs(scaled);
-          if (family == 1 && magnitude < threshold)
+          if ((family == 1 || family == 6) && magnitude < threshold)
             return 0LL;
           // Protect the low-x half of the coefficient array and the smooth scales it contains.
           if (family == 2 && dims[0] > 1 && i % dims[0] >= (dims[0] + 1) / 2 &&
@@ -400,6 +414,20 @@ auto sperr::SPECK_FLT::m_midtread_quantize() -> RTNType
             const bool right = x + 1 == dims[0] || i + 1 == vals_d.size() ||
                                std::abs(vals_d[i + 1] * inv) < threshold;
             if (left && right)
+              return 0LL;
+          }
+          if (family == 4) {
+            const double offset = std::min(threshold, 0.499);
+            const auto code = static_cast<long long>(std::floor(magnitude + offset));
+            return std::signbit(scaled) ? -code : code;
+          }
+          if (family == 5 && magnitude < threshold) {
+            const size_t xy = dims[0] * dims[1];
+            const size_t high_axes =
+                (i % dims[0] >= (dims[0] + 1) / 2) +
+                ((i / dims[0]) % dims[1] >= (dims[1] + 1) / 2) +
+                (i / xy >= (dims[2] + 1) / 2);
+            if (high_axes >= 2)
               return 0LL;
           }
           return std::llrint(scaled);

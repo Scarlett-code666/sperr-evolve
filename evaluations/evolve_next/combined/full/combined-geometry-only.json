@@ -1,0 +1,9 @@
+{
+  "id": "combined-geometry-only",
+  "mode": "pwe",
+  "chunk_xyz": [
+    128,
+    96,
+    32
+  ]
+}

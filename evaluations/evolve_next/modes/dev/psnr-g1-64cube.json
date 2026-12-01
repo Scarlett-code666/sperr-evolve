@@ -1,0 +1,9 @@
+{
+  "id": "psnr-g1-64cube",
+  "mode": "psnr",
+  "chunk_xyz": [
+    64,
+    64,
+    64
+  ]
+}

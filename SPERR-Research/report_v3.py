@@ -10,7 +10,7 @@ import statistics as st
 ROOT=Path('results/v3')
 REPORT=Path('reports')
 GROUPS={('adaptive','slabs'):54,('adaptive','full'):4,('focused','disjoint'):54,
-        ('pruned','slabs'):54,('pruned','disjoint'):54,
+        ('pruned','slabs'):54,('pruned','disjoint'):54,('pruned','full'):4,
         ('probes','slabs'):54,('probes','full'):4,('planes','tiles'):20,
         ('gpu','tiles'):20,('gpu','full'):8}
 def read(p):return json.loads(p.read_bytes())
@@ -40,7 +40,7 @@ def collect(portable,complete):
     plan=read(Path('results/v2/freeze-A.json'))['cases']
     for (task,scope),count in GROUPS.items():
         folder=ROOT/task
-        lock=folder/('design.json' if task in ('focused','pruned') else scope+'.json')
+        lock=folder/('design.json' if task in ('focused','pruned') and scope!='full' else scope+'.json')
         if not lock.exists() and not complete:continue
         design=read(lock)
         verify_files(design,portable)
@@ -79,6 +79,17 @@ def collect(portable,complete):
                 if t==1:assert .999*cap<=v['bytes']<=cap
                 else:assert 70<=v['psnr']<=70.1
                 for k in ('payload_sha256','reconstruction_sha256'):check_stream(v[k])
+                if task=='gpu':
+                    if scope=='tiles':
+                        base=read(ROOT/'planes'/scope/r['family']/path.name)
+                        for k in ('request','bytes','psnr','payload_sha256','reconstruction_sha256'):
+                            assert v[k]==base[k],(path,k)
+                    else:
+                        key='B' if t==1 else 'A'
+                        base=read(Path('results/v2/cross')/r['family']/r['field']/key/(str(v['target'])+'.json'))['stock']
+                        assert v['request']==base['probes'][-1]['request']
+                        assert v['bytes']==base['bytes'] and v['psnr']==base['psnr']
+                    assert set(v['samples'])=={'stock','cpu','planes','resident'}
                 row.update(mode=t,bytes=v['bytes'],psnr=v['psnr'],power=v['power'],gpu=design['gpu'])
                 med=v['median']
                 for k,ss in v['samples'].items():
@@ -114,6 +125,9 @@ def collect(portable,complete):
                 row['paired']=all(z['ok'] for z in a.values())
                 if row['paired']:
                     assert polish['bytes']<=base['bytes']
+                    if scope=='full':
+                        recorded=read(Path('results/v2/cross')/r['family']/r['field']/'A'/(str(t)+'.json'))
+                        assert recorded['stream_sha256']==cached['sha']
                     row.update(cached_speed=base['wall']/cached['wall'],polish_speed=base['wall']/polish['wall'],
                                hits=cached['hits'],saved=base['bytes']-polish['bytes'])
                 quality.append(row)
@@ -121,7 +135,7 @@ def collect(portable,complete):
             assert cfg['parent']==v['config']
             row.update(blocks=len(a['grid']['allocated']),cap=cap)
             if task=='pruned':
-                ref='adaptive' if scope=='slabs' else 'focused'
+                ref='focused' if scope=='disjoint' else 'adaptive'
                 control=read(ROOT/ref/path.relative_to(folder))['methods']['grid']
                 for k in ('sha','allocated','bytes','psnr','rmse'):
                     assert control[k]==a['grid'][k]==a['pruned'][k],(path,k)
@@ -166,13 +180,14 @@ def report(quality,rate,device):
            '下面按实际解码的块数计数，前表的内部解码次数按整场计数。每点重跑 grid，检查分配数组、码流 SHA-256、PSNR 与 RMSE，同时核对早先保存的对照记录。','',
            '| 数据 | 块数 | 同码流点数 | 实际 / 原定块解码 | 搜索速度比 | 最慢点速度比 |',
            '|---|---|---|---|---|---|']
-    for scope,label in groups[:2]:
+    for scope,label in groups:
         for multi in (False,True):
             rows=[z for z in rate if z['task']=='pruned' and z['scope']==scope and (z['blocks']>1)==multi]
             if not rows:continue
             ratios=[r['grid_s']/r['pruned_s'] for r in rows]
             page.append(f"| {label} | {'多块' if multi else '单块'} | {len(rows)} | {sum(z['block_decodes'] for z in rows)} / {10*sum(z['blocks'] for z in rows)} | {gm(ratios):.3f}× | {min(ratios):.3f}× |")
-    page+=['','## EXP01 校准探针复用','',
+    page+=['','pruned 的速度同时受跳过的样点、逐块并行和减少整场临时内存读写影响，不能把全部加速归因于跳过样点。完整场仅取每家族第一个场的 0.75 BPP。恒定块可能使初始源前缀不足，命令行遇到这种情况会增大源编码预算，再按相同的最终预算验证。','',
+           '## EXP01 校准探针复用','',
            'cached 复用相同输入块的小波系数和条件头，跳过随后会被全局步长覆盖的局部估计。每次压缩结束释放缓存，额外常驻系数最多每个元素 8 字节。polish 在多块上尝试更精细的帕累托搜索，在单块上用剩余次数尝试邻域惩罚。最多 11 次编码和一次最终拼接解码。','',
            '| 数据 | 成功 / 总数 | 缓存与 V2 同码流 | 缓存速度比 | polish 速度比 | polish 减小点数 | 合计省字节 |',
            '|---|---|---|---|---|---|---|']
@@ -183,7 +198,10 @@ def report(quality,rate,device):
             page.append(f"| {label} | {len(rows)}/{len(raw)} | {len(rows)} | {gm(r['cached_speed'] for r in rows):.3f}× | {gm(r['polish_speed'] for r in rows):.3f}× | {sum(r['saved']>0 for r in rows)} | {sum(r['saved'] for r in rows)} |")
     for r in quality:
         if not r['paired']:page+=['',f"未匹配的用例为 {r['field']} 的 {r['scope']}，目标 {r['target']:g} dB。未纳入速度或节省统计。"]
-    page+=['','## GPU 量化和 SPECK','',
+    page+=['','## GPU 量化和 SPECK','']
+    for gpu in sorted({r['gpu'] for r in device}):
+        page.extend([f"测试设备与驱动为 {gpu}。",''])
+    page+=[
            '受 cuSZp 的 GPU 融合思路启发。planes 在 GPU 计算系数极值、量化、符号位压缩、Morton 显著性表及稠密细化位。resident 将小波系数留在显存供量化和 SPECK 使用。固定预算模式还省去小波结果回传。PSNR 模式仍把变换结果传回主机供原版步长估计。CPU 负责有序集合遍历、稀疏细化和最终组流。两条路径均要求完整码流与原版逐字节相同，并核对原版解码。','',
            '| 范围 | 目标 | 点数 | 原版 GB/s | CPU 优化 GB/s | planes GB/s | resident GB/s | resident / 原版 | resident / CPU 优化 | 最差相对原版 |',
            '|---|---|---|---|---|---|---|---|---|---|']
@@ -194,6 +212,18 @@ def report(quality,rate,device):
                 speeds=' | '.join(f"{gm(r[k+'_GBs'] for r in rows):.3f}" for k in ('stock','cpu','planes','resident'))
                 page.append(f"| {label} | {target} | {len(rows)} | {speeds} | {gm(r['resident_vs_stock'] for r in rows):.3f}× | {gm(r['resident_vs_cpu'] for r in rows):.3f}× | {min(r['resident_vs_stock'] for r in rows):.3f}× |")
     page+=['','GPU 正式测速用独立进程，原版、CPU 优化版和两种 GPU 版本轮换顺序。同一用例共享原版校准请求。每版预热一次，子体积单线程重复 5 次，完整场 4 线程重复 3 次。表中为每点编码中位数对应吞吐率的几何平均，GB 按十亿字节。计时含主机计算、传输和 GPU 工作，不含文件读写、目标校准和验证解码。逐点表的 device_ms 是 CUDA 事件累计内核时间，多线程下会重叠，不能视为端到端时间。task 为 planes 的并发预实验单列保留，不计入此表。','',
+           '### 各家族 resident 相对原版编码速度','',
+           '| 家族 | 子体积 0.75 BPP | 子体积 70 dB | 完整场 0.75 BPP | 完整场 70 dB |',
+           '|---|---|---|---|---|']
+    scores={(r['family'],r['scope'],r['mode']):r['resident_vs_stock'] for r in device if r['task']=='gpu'}
+    for family in sorted({key[0] for key in scores}):
+        cells=[]
+        for scope in ('tiles','full'):
+            for mode in (1,2):
+                speed=scores.get((family,scope,mode))
+                cells.append('—' if speed is None else f'{speed:.3f}×')
+        page.append('| '+family+' | '+' | '.join(cells)+' |')
+    page+=['','整场和子体积的线程数、分块和输入规模均有区别。小切片和薄层场可能减速，不能把完整场的速度比直接套用到外部场。GPU 结果只覆盖编码，解码仍使用原版。电源方案 GUID 存于逐点表，不能据此推断厂商独立功率限制。','',
            '## 数据与计算口径','',
            '内部及外部的 18 个输入各取中心 24×96×X 片段，较小轴按实际长度截取，另取不相交片段复测采样。每片段测 0.25、0.75、2 BPP 或 55、70、85 dB。GPU 每家族取清单首场的中心子体积，最大 80×192×192。完整场复核选内部每家族的首场，固定 0.75 BPP 或 70 dB。切片只代表所测区域。','',
            '采样和探针测试按用例交错执行，中心与不重叠片段用 2 线程，完整场用 4 线程。搜索墙钟时间包括内部解码、末次重建和误差测量。多项实验并发，单次耗时只作开销估计。这里的增量逐点取算术平均，速度比逐点取几何平均，与主实验按家族等权的泛化指标分开。','',

@@ -2,6 +2,76 @@
 
 三条实验线共用原版 SPERR 0.8.5、同一份样本清单和 256³ 目标分块。编码器不读取文件名。基准按 XYZ 传入维度，X 连续，原精度解码。Git 标签 `upstream-0.8.5` 保存本机源码快照。三个本地分支在同一实验引擎上分别提供对应的压缩与消融入口，main 汇合了全部入口。
 
+## 自适应采样、探针复用与 GPU 编码
+
+[优化报告](reports/optimization.md) · [采样逐点记录](reports/adaptive-points.csv) · [探针逐点记录](reports/probe-points.csv) · [GPU 逐点记录](reports/gpu-points.csv)
+
+四个家族各取一个完整场复测。EXP01 的 cached 在 70 dB 下复现 V2 码流，搜索速度比为 1.18×。EXP02 的 pruned 在 0.75 BPP 下复现十点网格码流，三个多块场几何平均 1.61×，单块 Miranda 为 5.41×。两项搜索耗时均为单次配对估计。
+
+RTX 5060 Laptop GPU 上，resident 对照原版的完整编码速度比在 0.75 BPP 和 70 dB 下分别为 1.38× 和 1.37×，包括传输，八个点码流完全一致。十个家族的子体积对应为 1.05× 和 0.985×，薄层数据可能减速。不同实验的收益不能直接相乘。
+
+在 Windows 的 `SPERR-Research` 子目录运行，环境要求见下节。所有新方案都需显式选择。原始场、编译产物、运行日志和访问凭据不随实验记录发布。
+
+| 入口 | 参数 | 适用条件 |
+|---|---|---|
+| EXP01 | `--variant cached` | 复用 V2 校准中的小波系数，额外内存约为每个元素 8 字节。 |
+| EXP01 | `--variant polish` | 研究用。额外尝试更细的分配和量化候选，实际节省很小。 |
+| EXP02 | `--variant pruned` | 需要复现 V1 网格分配时使用。单块直接截取，多块跳过没有机会改变最终分配的采样点。 |
+| EXP02 | `--variant adaptive` 或 `aligned` | 允许一定质量波动时缩短搜索。aligned 再做四个量化相位的比较。 |
+| EXP02 | `--variant focused` | 仅作消融，部分片段明显降质。 |
+| EXP03 | `--variant planes` 或 `resident` | planes 将量化与部分 SPECK 工作放到 GPU。resident 同时在 GPU 做小波变换并复用显存。两者都验证原版码流和重建。 |
+
+CPU 版从新副本构建并检查。
+
+```powershell
+python build.py
+python build_v2.py
+python build_probes.py
+python test_v2.py
+python test_optimization.py
+python EXP01-PSNR/compress.py input.f32 cached.sp --xyz 500 500 100 --dtype f32 --variant cached --target 70 --threads 4
+python EXP02-Bitrate/compress.py input.f32 pruned.sp --xyz 500 500 100 --dtype f32 --variant pruned --target 0.75 --threads 3
+```
+
+当常量块导致可用前缀不足时，新增采样入口尝试提高源编码预算，最终输出始终受用户给定的完整字节预算限制。无法满足预算时退出。全场恒定输入由原版无损常量路径处理，单列于预算实验之外。
+
+GPU 版在上述 CPU 构建基础上使用 CUDA 12.8、MSVC、Windows SDK 和 sm_120。设置 `SPERR_TOOLS` 指向含 cuda、vs、sdk 的目录。复测第一轮 wave 对照还需要 `python build.py --gpu-only`。
+
+```powershell
+python build_planes.py
+python build_resident.py
+python planes.py
+python resident.py
+python EXP03-Speed/compress.py input.f32 resident.sp --xyz 500 500 100 --dtype f32 --variant resident --mode bpp --target 0.75 --threads 4
+```
+
+命令行入口包括原版校准与验证。需要对已知请求值单次编码时调用 `resident.encode(x,mode,q,threads)`，其中 x 为 ZYX 顺序的 C 连续、原生小端 FP32 或 FP64 数组，mode 为 1 时 q 是请求 BPP，mode 为 2 时 q 是请求 PSNR。请勿从多个 Python 线程同时配置同一动态库。原版解码器不需要改动。
+
+### 复核或重做测量
+
+只用 Python 标准库即可复核发布的两批记录。第二个命令重新生成优化报告，核对逐点约束、文件和汇总，不加载本机动态库。
+
+```powershell
+python verify_v2.py
+python report_v3.py --portable --complete
+```
+
+从数据重新测量时，保留已完成的 V2 记录和冻结配置，把原有 `results/v3` 改名归档。按下节准备完整场、外测片段和构建产物。依次运行以下命令，GPU 正式测速期间避免其他重负载任务。
+
+```powershell
+python adaptive_study.py
+python adaptive_study.py --full --threads 4
+python focused_study.py
+python pruned_study.py
+python pruned_full.py
+python probe_study.py
+python probe_study.py --full
+python plane_study.py
+python gpu_trials.py
+python gpu_trials.py --full
+python report_v3.py --complete
+```
+
 ## EXP01 / EXP02 第二轮泛化实验
 
 见 [三方配对报告](reports/generalization.md)、[逐点对照](reports/v2-points.csv) 和 [逐场汇总](reports/v2-summary.csv)。对照包括同轮重新测量的原版、第一轮方案及第二轮方案。四个内部家族轮流留出，旧外测和新增的三个外测片段分别报告。阶段性提交以报告首行的完成数为准。
@@ -92,7 +162,7 @@ $f = '../SDRBENCH-Hurricane-ISABEL-100x500x500/100x500x500/Uf48.bin.f32'
 
 压缩入口包括校准、原版交叉解码和正确性校验。吞吐率按 C API 计时，不能用上述命令总用时替代。三个目录的 ablate.ps1 可按单场复跑机制消融，输出到 results/ablate-A、ablate-B、ablate-C。用 run.py --help 查看原始运行器参数。
 
-## 机制与边界
+## 第一轮机制与边界
 
 - A1 用全场误差尺度及量化残差逆变换调整步长。A2 采样稀疏度决定死区。A3 按小波尺度和方向设置启发式权重。A4 对舍入整数、相邻整数和零比较失真加码长代价，用 8 系数邻域、符号和位宽估计显著性代价。它是代理模型，没有模拟全部 SPECK 分区树。A5 联合全场步长、死区、子带权重和代价选择。全场步长本身可能带来收益，只有独立 A4 结果可归给 A4。
 - B1 用方差、各轴 Haar 差分能量和活跃度生成预测曲线。B23 实际解码多档前缀，计算各块 SSE 下凸包，按边际 SSE 降幅分配整字节预算，末段允许部分截断。B5 加复杂度权重。B4 在相同截断码流上改变重建中点，仅作独立解码实验。B23 会重复解码，时间包含在编码成本内。单块时几乎没有重分配空间。

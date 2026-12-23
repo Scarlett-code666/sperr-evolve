@@ -1,0 +1,8 @@
+build/
+.ninja_*
+__pycache__/
+*.pyc
+datasets/*.f32
+datasets/*.f64
+results/
+reports/

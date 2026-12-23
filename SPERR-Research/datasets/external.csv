@@ -1,0 +1,4 @@
+family,field,x,y,z,dtype,sha256,path,source
+s3d,s3d.f64,500,500,16,f64,f7fb33a347b3ca80d1e900cb156700057e3eaa3e94d6dac0d33d5a5ea61d7057,datasets/s3d.f64,https://huggingface.co/datasets/sdrbench/s3d/resolve/65350dbf8f4708ae6030af696e0ed28ea883d9a9/s3d/stat_planar.1.1000E-03.field.d64
+exafel,exafel.f32,1552,1480,10,f32,447fefeee3cf7fa5e80cf76bca4c43acedbbc201081d6cc26f8841819eaa67c3,datasets/exafel.f32,https://huggingface.co/datasets/sdrbench/exafel/resolve/2dad783ecbc68c744bd60db82c280a9f4ba82f32/130x1480x1552/SDRBENCH-EXAFEL-data-130x1480x1552.f32
+basilisk-turbulence,basilisk-turbulence.f32,1024,1024,12,f32,016852726e0009343fa2e7c35cfedd7092fbbdf8e1b3699ebbea4725ee8c31ce,datasets/basilisk-turbulence.f32,https://huggingface.co/datasets/sdrbench/basilisk-turbulence/resolve/8fce886decb12b9b15b283203260129c6fe22910/basilisk/u_1024x1024x1501Re10k.f32

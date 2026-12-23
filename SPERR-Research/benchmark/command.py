@@ -8,7 +8,7 @@ def cli(track):
     p.add_argument('output',type=Path)
     p.add_argument('--xyz',type=int,nargs=3,required=True)
     p.add_argument('--dtype',choices=['f32','f64'],required=True)
-    new={'A':['v2','cached','polish'],'B':['v2','adaptive','aligned','focused'],'C':['planes','resident']}[key]
+    new={'A':['v2','cached','polish'],'B':['v2','adaptive','aligned','focused','pruned'],'C':['planes','resident']}[key]
     p.add_argument('--variant',choices=[v for v in options if v!='B4']+['frozen']+new,
                    default='frozen')
     p.add_argument('--mode',choices=['psnr','bpp'] if key=='C' else ['psnr' if key=='A' else 'bpp'],
@@ -40,17 +40,14 @@ def cli(track):
         info,stream=search(x,a.target,cfg,a.threads,polish=a.variant=='polish')
         if not info['ok']:p.error('no matched stream')
         extra=dict(probes=len(info['probes']),cache_hits=info['hits'],search_seconds=info['wall'])
-    elif a.variant in ('adaptive','aligned','focused'):
-        from adaptive import adaptive
-        from focused import focused
+    elif a.variant in ('adaptive','aligned','focused','pruned'):
+        from rate_entry import run_variant
         try:
-            if a.variant=='focused':
-                info,stream=focused(x,a.target,cfg['parent'],a.threads)
-            else:
-                info,stream=adaptive(x,a.target,cfg['parent'],a.threads,align=a.variant=='aligned')
+            info,stream=run_variant(x,a.target,cfg['parent'],a.threads,a.variant)
         except ValueError as exc:p.error(str(exc))
-        extra=dict(internal_decodes=info['internal_decodes'],sampling=info['sampling'],
-                   search_seconds=info['wall'])
+        extra={k:info[k] for k in ('source_attempts','source_over','rounds','sampling',
+                                   'block_decodes','internal_decodes') if k in info}
+        extra['search_seconds']=info['wall']
     elif a.variant=='v2':
         if key=='A':
             from research_v2 import quality_v2

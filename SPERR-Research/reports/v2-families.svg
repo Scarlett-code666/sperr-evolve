@@ -23,20 +23,26 @@
 <text x="128" y="427" >qmcpack</text>
 <text x="320" y="69" font-weight="bold">EXP01   /   Bytes saved (%)</text>
 <path d="M320.00 80V463" stroke="#8699aa"/>
-<rect x="320.00" y="91" width="146.71" height="14" rx="2" fill="#007d73"/>
+<rect x="320.00" y="91" width="165.96" height="14" rx="2" fill="#007d73"/>
 <text x="548" y="103" fill="#007d73">+3.13%</text>
-<rect x="320.00" y="127" width="11.75" height="14" rx="2" fill="#007d73"/>
+<rect x="320.00" y="127" width="13.29" height="14" rx="2" fill="#007d73"/>
 <text x="548" y="139" fill="#007d73">+0.25%</text>
 <rect x="320.00" y="163" width="205.00" height="14" rx="2" fill="#007d73"/>
-<text x="548" y="175" fill="#007d73">+4.38%</text>
-<rect x="320.00" y="199" width="70.48" height="14" rx="2" fill="#007d73"/>
+<text x="548" y="175" fill="#007d73">+3.87%</text>
+<rect x="320.00" y="199" width="79.73" height="14" rx="2" fill="#007d73"/>
 <text x="548" y="211" fill="#007d73">+1.51%</text>
-<text x="548" y="247" >—</text>
-<text x="548" y="283" >—</text>
-<text x="548" y="319" >—</text>
-<text x="548" y="355" >—</text>
-<text x="548" y="391" >—</text>
-<text x="548" y="427" >—</text>
+<rect x="320.00" y="235" width="8.23" height="14" rx="2" fill="#007d73"/>
+<text x="548" y="247" fill="#007d73">+0.16%</text>
+<rect x="320.00" y="271" width="46.47" height="14" rx="2" fill="#007d73"/>
+<text x="548" y="283" fill="#007d73">+0.88%</text>
+<rect x="320.00" y="307" width="17.87" height="14" rx="2" fill="#007d73"/>
+<text x="548" y="319" fill="#007d73">+0.34%</text>
+<rect x="320.00" y="343" width="37.54" height="14" rx="2" fill="#007d73"/>
+<text x="548" y="355" fill="#007d73">+0.71%</text>
+<rect x="320.00" y="379" width="53.55" height="14" rx="2" fill="#007d73"/>
+<text x="548" y="391" fill="#007d73">+1.01%</text>
+<rect x="320.00" y="415" width="5.70" height="14" rx="2" fill="#007d73"/>
+<text x="548" y="427" fill="#007d73">+0.11%</text>
 <text x="666" y="69" font-weight="bold">EXP02   /   PSNR gain (dB)</text>
 <path d="M666.00 80V463" stroke="#8699aa"/>
 <rect x="666.00" y="91" width="91.83" height="14" rx="2" fill="#2863a6"/>
@@ -45,8 +51,8 @@
 <text x="894" y="139" fill="#2863a6">+0.1730</text>
 <rect x="666.00" y="163" width="47.55" height="14" rx="2" fill="#2863a6"/>
 <text x="894" y="175" fill="#2863a6">+0.0834</text>
-<rect x="666.00" y="199" width="47.94" height="14" rx="2" fill="#2863a6"/>
-<text x="894" y="211" fill="#2863a6">+0.0841</text>
+<rect x="666.00" y="199" width="58.08" height="14" rx="2" fill="#2863a6"/>
+<text x="894" y="211" fill="#2863a6">+0.1019</text>
 <rect x="666.00" y="235" width="205.00" height="14" rx="2" fill="#2863a6"/>
 <text x="894" y="247" fill="#2863a6">+0.3595</text>
 <rect x="666.00" y="271" width="43.55" height="14" rx="2" fill="#2863a6"/>

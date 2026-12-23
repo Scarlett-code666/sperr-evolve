@@ -1,8 +1,8 @@
 """V2 paired results, exclusions and reproducibility checks, with no fitting."""
 from collections import defaultdict,Counter
 from pathlib import Path
-import math,statistics as st,hashlib,json,csv,sys
-from report import table,save,bd,plot
+import math,statistics as st,hashlib,sys
+from report import table,save,bd
 from campaign_v2 import read,cases,root
 from validate import select_configs
 from screen_v2 import pool
@@ -39,7 +39,7 @@ def flatten(record):
             r[name+'_util']=v['bytes']/cap
         else:assert t<=v['psnr']<=t+.1
     if b['ok']:
-        assert len(record['stream_sha256'])==64
+        assert len(bytes.fromhex(record['stream_sha256']))==32
         if track=='A':
             assert len(b['probes'])<=11
             r['mixed']=b['mixed']
@@ -49,6 +49,12 @@ def flatten(record):
             assert sum(b['allocated'])+b['header']==b['bytes']
             assert len(b['phases'])==len(b['allocated']) and set(b['phases'])<={0,1,2,3}
             assert b['psnr']==max(b['alternatives'].values())
+            assert b['psnr']==b['alternatives'][b['method']]
+            assert b['alternatives']['parent']==a['psnr']
+            for name,z in [('old_stock',stock),('old_v1',a)]:
+                previous=record.get(name,{})
+                if previous.get('ok') and z['ok']:
+                    assert previous['bytes']==z['bytes'] and math.isclose(previous['psnr'],z['psnr'],abs_tol=1e-10)
             assert b['rmse']<=a['rmse'] and (not stock['ok'] or b['rmse']<=stock['rmse'])
             r.update(method=b['method'],internal_decodes=b['internal_decodes'],
                      aligned_gain=b['alternatives']['aligned']-a['psnr'])
@@ -123,8 +129,16 @@ def summarise(rows):
                         rmse_reduction=1-balanced('rmse_ratio'),psnr_difference=balanced('incremental_db'),
                         wall_ratio=balanced('cost_ratio'),win=pos,tie=len(rr)-pos-loss,loss=loss,
                         worst=worst['gain'],worst_field=worst['field'],worst_target=worst['target'])
-                    if quality and detail=='field':
-                        a['bd_pct']=bd([(r['v1_psnr'],r['v1_bpp']) for r in rr],[(r['v2_psnr'],r['v2_bpp']) for r in rr])
+                    if quality:
+                        grouped=defaultdict(list)
+                        for r in rr:grouped[r['family'],r['field']].append(r)
+                        ratios=defaultdict(list)
+                        for (family,field),pts in grouped.items():
+                            value=bd([(r['v1_psnr'],r['v1_bpp']) for r in pts],
+                                     [(r['v2_psnr'],r['v2_bpp']) for r in pts])
+                            if value is not None:ratios[family].append(1+value/100)
+                        a['bd_fields']=sum(map(len,ratios.values()))
+                        a['bd_pct']=100*(st.geometric_mean(st.geometric_mean(v) for v in ratios.values())-1) if ratios else None
                     s.append(a)
     return s
 
@@ -143,14 +157,18 @@ def markdown(rows,summary,missing):
         total=sum(5 for b,_ in cases() if b==batch)
         report.append(f"| {batches[batch]} | {t} | {r['matched']}/{total} | {fmt(r['vs_stock_v1'],t)} | {fmt(r['vs_stock_v2'],t)} | **{fmt(r['vs_v1'],t)}** | {num}/{len(fam)} | {r['win']}/{r['tie']}/{r['loss']} | {fmt(r['worst'],t)} | {r['wall_ratio']:.2f}× |")
     report+=['','## 分家族增量','',
-       '| 测试集 | 家族 | A 额外省字节 | A 实测质量差 | B 额外提升 | B 的 RMSE 降低 |',
-       '|---|---|---|---|---|---|']
+       'A 的 BD-Rate 为负表示相同质量下码率降低。只对共同质量区间内至少四个配对点、实测码率随质量严格递增的场积分，按场和家族等权汇总比值。括号为可积分场数。','',
+       '| 测试集 | 家族 | A 额外省字节 | A 实测质量差 | A BD-Rate | B 额外提升 | B 的 RMSE 降低 |',
+       '|---|---|---|---|---|---|---|']
     for b in batches:
-        for f in sorted({a['key'] for a in summary if a['batch']==b and a['level']=='family'}):
-            pair={a['track']:a for a in summary if a['batch']==b and a['level']=='family' and a['key']==f}
-            if len(pair)==2:
-                a,c=pair['A'],pair['B']
-                report.append(f"| {batches[b]} | {f} | {a['vs_v1']:+.2%} | {a['psnr_difference']:+.4f} dB | {c['vs_v1']:+.4f} dB | {c['rmse_reduction']:+.2%} |")
+        for f in sorted({a['key'] for a in summary if a['batch']==b and a['level']=='family'})+['all']:
+            pair={a['track']:a for a in summary if a['batch']==b and a['level']!='field' and a['key']==f}
+            if not pair:continue
+            a,c=pair.get('A'),pair.get('B')
+            rates=f"{a['bd_pct']:+.2f}% ({a['bd_fields']})" if a and a['bd_fields'] else '—'
+            qa=f"{a['vs_v1']:+.2%} | {a['psnr_difference']:+.4f} dB" if a else '— | —'
+            qb=f"{c['vs_v1']:+.4f} dB | {c['rmse_reduction']:+.2%}" if c else '— | —'
+            report.append(f"| {batches[b]} | {f if f!='all' else '**等权**'} | {qa} | {rates} | {qb} |")
     report+=['','## 收益是否依赖某一个家族','',
        '从已经测得的家族均值中依次去掉一个家族，再计算剩余家族的平均增量。范围越宽，整体收益越依赖具体样本。这个敏感度范围只描述本批数据。','',
        '| 测试集 | 路径 | 去掉一个家族后的范围 | 最差点 | 实测增量 |','|---|---|---|---|---|']

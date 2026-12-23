@@ -6,7 +6,9 @@
 
 见 [三方配对报告](reports/generalization.md)、[逐点对照](reports/v2-points.csv) 和 [逐场汇总](reports/v2-summary.csv)。对照包括同轮重新测量的原版、第一轮方案及第二轮方案。四个内部家族轮流留出，旧外测和新增的三个外测片段分别报告。阶段性提交以报告首行的完成数为准。
 
-在 Windows 上从发布分支的 `SPERR-Research` 子目录运行。CPU 版需要 Python 3.11 或更新版本、NumPy 2、MinGW-w64 GCC 和 Ninja。请在新副本构建，保留已冻结的实验环境。
+在发布分支的 `SPERR-Research` 子目录下运行 `python verify_v2.py`，只需 Python 3.11 或更新版本。这个独立检查会从子体积记录重算选型、逐点检查约束并核对三方汇总。阶段性提交请加 `--partial`，只检查已纳入逐点表的记录。检查不执行编码或解码。
+
+在 Windows 上重建 CPU 版还需要 NumPy 2、MinGW-w64 GCC 和 Ninja。请在新副本构建，保留已冻结的实验环境。
 
 ```powershell
 python build.py

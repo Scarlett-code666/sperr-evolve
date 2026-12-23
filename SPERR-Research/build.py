@@ -5,7 +5,7 @@ def write(p,s):
     p=P(p)
     if not p.exists() or p.read_text(encoding='utf8')!=s: p.write_text(s,encoding='utf8')
 def digest(p): return hashlib.sha256(P(p).read_bytes()).hexdigest()
-def gpu():
+def gpu(source='EXP03-Speed/wave.cu',output='build/wave.dll'):
     P('build').mkdir(exist_ok=True)
     root=P(os.getenv('SPERR_TOOLS','../EXP07_RTX5060_ZFP/EXP07/.tools'))
     vc=next((root/'vs/VC/Tools/MSVC').glob('14.*'))
@@ -19,7 +19,7 @@ def gpu():
     env['LIB']=';'.join(str(p.resolve()) for p in [vc/'lib/x64',*[sdk/'Lib'/ver/x/'x64' for x in ['ucrt','um']]])
     sp.run([str(root/'cuda/bin/nvcc.exe'),'--use-local-env','--shared',
             '-arch=sm_120','-O3','--fmad=false','-std=c++17','-Xcompiler=/utf-8',
-            'EXP03-Speed/wave.cu','-o','build/wave.dll'],check=True,env=env)
+            source,'-o',output],check=True,env=env)
 def build(stock_only=False):
     src=P('upstream/src')
     (P('build')/'mod').mkdir(parents=True,exist_ok=True)

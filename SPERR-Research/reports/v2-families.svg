@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" width="1000" height="470">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 506" width="1000" height="506">
 <title>Family-balanced improvements over V1</title>
 <rect width="100%" height="100%" fill="#fafbfd"/>
 <g font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#162f47">
@@ -9,50 +9,55 @@
 <text x="22" y="103" font-weight="bold">Internal</text>
 <text x="128" y="103" >Hurricane</text>
 <text x="128" y="139" >Miranda</text>
-<text x="128" y="175" >SCALE</text>
-<path d="M20 187H980" stroke="#bdcedc"/>
-<text x="22" y="211" font-weight="bold">Replay</text>
-<text x="128" y="211" >basilisk-turbulence</text>
-<text x="128" y="247" >exafel</text>
-<text x="128" y="283" >s3d</text>
-<path d="M20 295H980" stroke="#bdcedc"/>
-<text x="22" y="319" font-weight="bold">New</text>
-<text x="128" y="319" >cesm-atm</text>
-<text x="128" y="355" >nwchem</text>
-<text x="128" y="391" >qmcpack</text>
+<text x="128" y="175" >NYX_log_archive</text>
+<text x="128" y="211" >SCALE</text>
+<path d="M20 223H980" stroke="#bdcedc"/>
+<text x="22" y="247" font-weight="bold">Replay</text>
+<text x="128" y="247" >basilisk-turbulence</text>
+<text x="128" y="283" >exafel</text>
+<text x="128" y="319" >s3d</text>
+<path d="M20 331H980" stroke="#bdcedc"/>
+<text x="22" y="355" font-weight="bold">New</text>
+<text x="128" y="355" >cesm-atm</text>
+<text x="128" y="391" >nwchem</text>
+<text x="128" y="427" >qmcpack</text>
 <text x="320" y="69" font-weight="bold">EXP01   /   Bytes saved (%)</text>
-<path d="M320.00 80V427" stroke="#8699aa"/>
-<rect x="320.00" y="91" width="205.00" height="14" rx="2" fill="#007d73"/>
+<path d="M320.00 80V463" stroke="#8699aa"/>
+<rect x="320.00" y="91" width="146.71" height="14" rx="2" fill="#007d73"/>
 <text x="548" y="103" fill="#007d73">+3.13%</text>
-<rect x="320.00" y="127" width="16.42" height="14" rx="2" fill="#007d73"/>
+<rect x="320.00" y="127" width="11.75" height="14" rx="2" fill="#007d73"/>
 <text x="548" y="139" fill="#007d73">+0.25%</text>
-<rect x="320.00" y="163" width="98.49" height="14" rx="2" fill="#007d73"/>
-<text x="548" y="175" fill="#007d73">+1.51%</text>
-<text x="548" y="211" >—</text>
+<rect x="320.00" y="163" width="205.00" height="14" rx="2" fill="#007d73"/>
+<text x="548" y="175" fill="#007d73">+4.38%</text>
+<rect x="320.00" y="199" width="70.48" height="14" rx="2" fill="#007d73"/>
+<text x="548" y="211" fill="#007d73">+1.51%</text>
 <text x="548" y="247" >—</text>
 <text x="548" y="283" >—</text>
 <text x="548" y="319" >—</text>
 <text x="548" y="355" >—</text>
 <text x="548" y="391" >—</text>
+<text x="548" y="427" >—</text>
 <text x="666" y="69" font-weight="bold">EXP02   /   PSNR gain (dB)</text>
-<path d="M666.00 80V427" stroke="#8699aa"/>
+<path d="M666.00 80V463" stroke="#8699aa"/>
 <rect x="666.00" y="91" width="91.83" height="14" rx="2" fill="#2863a6"/>
 <text x="894" y="103" fill="#2863a6">+0.1610</text>
 <rect x="666.00" y="127" width="98.66" height="14" rx="2" fill="#2863a6"/>
 <text x="894" y="139" fill="#2863a6">+0.1730</text>
-<rect x="666.00" y="163" width="40.97" height="14" rx="2" fill="#2863a6"/>
-<text x="894" y="175" fill="#2863a6">+0.0718</text>
-<rect x="666.00" y="199" width="205.00" height="14" rx="2" fill="#2863a6"/>
-<text x="894" y="211" fill="#2863a6">+0.3595</text>
-<rect x="666.00" y="235" width="43.55" height="14" rx="2" fill="#2863a6"/>
-<text x="894" y="247" fill="#2863a6">+0.0764</text>
-<rect x="666.00" y="271" width="172.43" height="14" rx="2" fill="#2863a6"/>
-<text x="894" y="283" fill="#2863a6">+0.3024</text>
-<rect x="666.00" y="307" width="58.89" height="14" rx="2" fill="#2863a6"/>
-<text x="894" y="319" fill="#2863a6">+0.1033</text>
-<rect x="666.00" y="343" width="51.95" height="14" rx="2" fill="#2863a6"/>
-<text x="894" y="355" fill="#2863a6">+0.0911</text>
-<rect x="666.00" y="379" width="120.06" height="14" rx="2" fill="#2863a6"/>
-<text x="894" y="391" fill="#2863a6">+0.2105</text>
-<text x="22" y="456" font-size="13">Each column has its own scale. Positive values favor V2. Missing values are shown as a dash.</text>
+<rect x="666.00" y="163" width="47.55" height="14" rx="2" fill="#2863a6"/>
+<text x="894" y="175" fill="#2863a6">+0.0834</text>
+<rect x="666.00" y="199" width="47.94" height="14" rx="2" fill="#2863a6"/>
+<text x="894" y="211" fill="#2863a6">+0.0841</text>
+<rect x="666.00" y="235" width="205.00" height="14" rx="2" fill="#2863a6"/>
+<text x="894" y="247" fill="#2863a6">+0.3595</text>
+<rect x="666.00" y="271" width="43.55" height="14" rx="2" fill="#2863a6"/>
+<text x="894" y="283" fill="#2863a6">+0.0764</text>
+<rect x="666.00" y="307" width="172.43" height="14" rx="2" fill="#2863a6"/>
+<text x="894" y="319" fill="#2863a6">+0.3024</text>
+<rect x="666.00" y="343" width="58.89" height="14" rx="2" fill="#2863a6"/>
+<text x="894" y="355" fill="#2863a6">+0.1033</text>
+<rect x="666.00" y="379" width="51.95" height="14" rx="2" fill="#2863a6"/>
+<text x="894" y="391" fill="#2863a6">+0.0911</text>
+<rect x="666.00" y="415" width="120.06" height="14" rx="2" fill="#2863a6"/>
+<text x="894" y="427" fill="#2863a6">+0.2105</text>
+<text x="22" y="492" font-size="13">Each column has its own scale. Positive values favor V2. Missing values are shown as a dash.</text>
 </g></svg>

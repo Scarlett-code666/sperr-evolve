@@ -8,7 +8,8 @@ def cli(track):
     p.add_argument('output',type=Path)
     p.add_argument('--xyz',type=int,nargs=3,required=True)
     p.add_argument('--dtype',choices=['f32','f64'],required=True)
-    p.add_argument('--variant',choices=[v for v in options if v!='B4']+['frozen']+(['v2'] if key in 'AB' else []),
+    new={'A':['v2','cached','polish'],'B':['v2','adaptive','aligned','focused'],'C':['planes','resident']}[key]
+    p.add_argument('--variant',choices=[v for v in options if v!='B4']+['frozen']+new,
                    default='frozen')
     p.add_argument('--mode',choices=['psnr','bpp'] if key=='C' else ['psnr' if key=='A' else 'bpp'],
                    default='bpp' if key=='B' else 'psnr')
@@ -21,8 +22,9 @@ def cli(track):
     if a.variant=='frozen':
         name=key+a.backend if key=='C' else key
         cfg=json.loads(Path('datasets/frozen-defaults.json').read_text())[name]['config']
-    elif a.variant=='v2':
-        cfg=json.loads(Path('datasets/v2-defaults.json').read_text())[key]
+    elif a.variant in new:
+        if key=='C' and a.backend!='gpu':p.error('selected variant requires GPU')
+        cfg=json.loads(Path('datasets/v2-defaults.json').read_text()).get(key,{})
     else:cfg=options[a.variant]
     dt={'f32':'<f4','f64':'<f8'}[a.dtype]
     if a.source.stat().st_size!=math.prod(a.xyz)*np.dtype(dt).itemsize:p.error('file length mismatch')
@@ -30,8 +32,25 @@ def cli(track):
     span=float(x.max())-float(x.min())
     mode=1 if a.mode=='bpp' else 2
     if not (0<a.target<=(32 if mode==1 else 150)) or not math.isfinite(span):p.error('invalid target or data')
+    extra={}
     if not span:
         stream,_=encode(stock,x,mode,a.target)
+    elif a.variant in ('cached','polish'):
+        from probe_search import search
+        info,stream=search(x,a.target,cfg,a.threads,polish=a.variant=='polish')
+        if not info['ok']:p.error('no matched stream')
+        extra=dict(probes=len(info['probes']),cache_hits=info['hits'],search_seconds=info['wall'])
+    elif a.variant in ('adaptive','aligned','focused'):
+        from adaptive import adaptive
+        from focused import focused
+        try:
+            if a.variant=='focused':
+                info,stream=focused(x,a.target,cfg['parent'],a.threads)
+            else:
+                info,stream=adaptive(x,a.target,cfg['parent'],a.threads,align=a.variant=='aligned')
+        except ValueError as exc:p.error(str(exc))
+        extra=dict(internal_decodes=info['internal_decodes'],sampling=info['sampling'],
+                   search_seconds=info['wall'])
     elif a.variant=='v2':
         if key=='A':
             from research_v2 import quality_v2
@@ -48,15 +67,25 @@ def cli(track):
         anchor,stream=calibrate(x,mode,a.target,cfg if key=='A' else None,a.threads)
         if not anchor['ok']:p.error('actual target unmatched after 12 probes')
         if key=='C':
-            setup(cfg)
-            candidate,_=encode(cand,x,mode,anchor['request'],a.threads)
+            if a.variant in new:
+                import planes
+                if a.variant=='resident':
+                    import resident
+                    candidate,extra=resident.encode(x,mode,anchor['request'],a.threads)
+                else:
+                    candidate,extra=planes.encode(x,mode,anchor['request'],176|planes.QUANT|planes.MORTON|planes.REFINE,a.threads)
+                check,_=decode(stock,stream,x,a.threads)
+            else:
+                setup(cfg)
+                candidate,_=encode(cand,x,mode,anchor['request'],a.threads)
+                check,_=decode(cand,candidate,x,a.threads)
+                profile()
             if candidate!=stream: p.error('changed bytes')
-            check,_=decode(cand,candidate,x,a.threads)
-            profile()
             stream=candidate
     y,_=decode(stock,stream,x,a.threads)
     if not np.isfinite(y).all():p.error('invalid reconstruction')
     if span and key=='C' and not same(y,check):p.error('changed output')
     if not span and not np.array_equal(x,y):p.error('constant failure')
     with a.output.open('xb') as f:f.write(stream)
-    print(json.dumps(dict(bytes=len(stream),config=cfg,**(stats(x,y,span) if span else dict(constant=True)))))
+    print(json.dumps(dict(bytes=len(stream),variant=a.variant,config=cfg,**extra,
+                          **(stats(x,y,span) if span else dict(constant=True)))))

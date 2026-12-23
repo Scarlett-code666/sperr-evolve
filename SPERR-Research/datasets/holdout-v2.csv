@@ -1,0 +1,4 @@
+family,field,x,y,z,dtype,sha256,path
+cesm-atm,cesm-atm.f32,3600,1800,4,f32,c4a579cbe8c91181d05e204a93bef4e8539cd29064e23d675b407c9e54051884,datasets/cesm-atm.f32
+qmcpack,qmcpack.f32,288,69,69,f32,3ee13d7545ec052e775c4a046f2798d03b8376176c7a8a9df44b1ab131422cec,datasets/qmcpack.f32
+nwchem,nwchem.f64,512,256,64,f64,6cc8fb989de9c0d75df0ec0ad475fb516c7d32c28fc3a0640ec3291340ed34b7,datasets/nwchem.f64

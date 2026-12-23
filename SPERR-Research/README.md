@@ -2,14 +2,47 @@
 
 三条实验线共用原版 SPERR 0.8.5、同一份样本清单和 256³ 目标分块。编码器不读取文件名。基准按 XYZ 传入维度，X 连续，原精度解码。Git 标签 `upstream-0.8.5` 保存本机源码快照。三个本地分支在同一实验引擎上分别提供对应的压缩与消融入口，main 汇合了全部入口。
 
-## 结果和进度
+## EXP01 / EXP02 第二轮泛化实验
+
+见 [三方配对报告](reports/generalization.md)、[逐点对照](reports/v2-points.csv) 和 [逐场汇总](reports/v2-summary.csv)。对照包括同轮重新测量的原版、第一轮方案及第二轮方案。四个内部家族轮流留出，旧外测和新增的三个外测片段分别报告。阶段性提交以报告首行的完成数为准。
+
+在 Windows 上从发布分支的 `SPERR-Research` 子目录运行。CPU 版需要 Python 3.11 或更新版本、NumPy 2、MinGW-w64 GCC 和 Ninja。请在新副本构建，保留已冻结的实验环境。
+
+```powershell
+python build.py
+python build_v2.py
+python test_v2.py
+python report_v2.py --portable --complete
+```
+
+`--portable` 允许文本换行差异并跳过本机动态库的哈希校验，仍检查代码、配置和用例。实验尚未完成时去掉 `--complete` 可汇总已落盘的点。无需原始场即可从记录重新生成报告。要在自己的数据上运行，请按输入实际情况设置 XYZ 维度和精度，输出路径须尚不存在。
+
+```powershell
+python EXP01-PSNR/compress.py input.f32 quality.sp --xyz 500 500 100 --dtype f32 --variant v2 --target 70 --threads 4
+python EXP02-Bitrate/compress.py input.f32 rate.sp --xyz 500 500 100 --dtype f32 --variant v2 --target 0.75 --threads 3
+```
+
+两个入口默认保留第一轮方案。`--variant v2` 读取 [全训练集冻结参数](datasets/v2-defaults.json)。两条路径使用原版解码器测量候选，换取更低的码率或误差，编码搜索需要额外算力。只有满足要求的非恒定场才参与比较。
+
+若要从原始数据重做第二轮，在另一份新副本完成构建，保留 `results/screen` 下的第一轮选型记录，将 `results/v2` 改名归档。按 [清单](datasets/manifest.csv) 将 12 个完整场放到 `../SDRBENCH-*/*/<field>`，每个文件只匹配一次。加载时核对 SHA-256。以下命令下载并核对外测片段、选型和验证。续跑时只需重启未完成的验证命令，保持线程数和代码不变。
+
+```powershell
+python datasets/external.py
+python datasets/new_fields.py
+python screen_v2.py
+python campaign_v2.py A --workers 3 --threads 4
+python campaign_v2.py B --workers 2 --threads 3
+python report_v2.py --complete
+```
+
+## 第一轮结果和进度
 
 - [EXP01 固定实际 PSNR](reports/EXP01.md) · [EXP02 固定码流预算](reports/EXP02.md) · [EXP03 CPU 和 GPU](reports/EXP03.md) · [消融与覆盖](reports/ablation.md)
 - [300 个候选](reports/candidates.csv) · [逐场数据](reports/measurements.csv) · [家族等权汇总](reports/summary.csv) · [BD-Rate](reports/bd-rate.csv)
-- [当前阶段](results/status.json) · [续跑日志](results/performance.log) · [训练折排名](results/screen/ranking.json)
+- [当前阶段](results/status.json) · [训练折排名](results/screen/ranking.json)
 - [测试清单](reports/coverage.csv) · [逐场统计](reports/fields.csv) · [校准复测](reports/rate-retry.csv) · [并行效率](reports/scaling.csv) · [联合消融](reports/joint.md)
 
-报告在队列进入新阶段或切换测速场时刷新。候选排名、冻结配置、原始用例 JSON 和本机报告保留在工作目录。Git 不跟踪大数据、构建产物及运行输出。复制实验时请同时保留 results、reports、build 和 datasets。不要在已有验证目录上重编译或并发启动第二份队列。
+发布分支保留候选排名、冻结配置、逐点 JSON 和报告。原始场、构建产物和运行日志仅保留在本机。不要在已有验证目录上重编译或重复启动同一队列。
 
 ## 在这台 Windows 机器使用
 

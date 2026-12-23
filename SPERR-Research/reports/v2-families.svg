@@ -33,14 +33,14 @@
 <text x="548" y="211" fill="#007d73">+1.51%</text>
 <rect x="320.00" y="235" width="8.23" height="14" rx="2" fill="#007d73"/>
 <text x="548" y="247" fill="#007d73">+0.16%</text>
-<rect x="320.00" y="271" width="46.47" height="14" rx="2" fill="#007d73"/>
-<text x="548" y="283" fill="#007d73">+0.88%</text>
+<rect x="320.00" y="271" width="29.56" height="14" rx="2" fill="#007d73"/>
+<text x="548" y="283" fill="#007d73">+0.56%</text>
 <rect x="320.00" y="307" width="17.87" height="14" rx="2" fill="#007d73"/>
 <text x="548" y="319" fill="#007d73">+0.34%</text>
-<rect x="320.00" y="343" width="37.54" height="14" rx="2" fill="#007d73"/>
-<text x="548" y="355" fill="#007d73">+0.71%</text>
-<rect x="320.00" y="379" width="53.55" height="14" rx="2" fill="#007d73"/>
-<text x="548" y="391" fill="#007d73">+1.01%</text>
+<rect x="320.00" y="343" width="27.73" height="14" rx="2" fill="#007d73"/>
+<text x="548" y="355" fill="#007d73">+0.52%</text>
+<rect x="320.00" y="379" width="113.00" height="14" rx="2" fill="#007d73"/>
+<text x="548" y="391" fill="#007d73">+2.13%</text>
 <rect x="320.00" y="415" width="5.70" height="14" rx="2" fill="#007d73"/>
 <text x="548" y="427" fill="#007d73">+0.11%</text>
 <text x="666" y="69" font-weight="bold">EXP02   /   PSNR gain (dB)</text>
@@ -49,10 +49,10 @@
 <text x="894" y="103" fill="#2863a6">+0.1610</text>
 <rect x="666.00" y="127" width="98.66" height="14" rx="2" fill="#2863a6"/>
 <text x="894" y="139" fill="#2863a6">+0.1730</text>
-<rect x="666.00" y="163" width="47.55" height="14" rx="2" fill="#2863a6"/>
-<text x="894" y="175" fill="#2863a6">+0.0834</text>
-<rect x="666.00" y="199" width="58.08" height="14" rx="2" fill="#2863a6"/>
-<text x="894" y="211" fill="#2863a6">+0.1019</text>
+<rect x="666.00" y="163" width="44.83" height="14" rx="2" fill="#2863a6"/>
+<text x="894" y="175" fill="#2863a6">+0.0786</text>
+<rect x="666.00" y="199" width="58.81" height="14" rx="2" fill="#2863a6"/>
+<text x="894" y="211" fill="#2863a6">+0.1031</text>
 <rect x="666.00" y="235" width="205.00" height="14" rx="2" fill="#2863a6"/>
 <text x="894" y="247" fill="#2863a6">+0.3595</text>
 <rect x="666.00" y="271" width="43.55" height="14" rx="2" fill="#2863a6"/>

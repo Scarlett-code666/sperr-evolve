@@ -1,5 +1,6 @@
 """V2 paired results, exclusions and reproducibility checks, with no fitting."""
 from collections import defaultdict,Counter
+from html import escape
 from pathlib import Path
 import math,statistics as st,hashlib,sys
 from report import table,save,bd
@@ -87,6 +88,10 @@ def collect():
             if '--portable' in sys.argv:
                 lf=raw.replace(b'\r\n',b'\n')
                 hashes.update(hashlib.sha256(s).hexdigest() for s in (lf,lf.replace(b'\n',b'\r\n')))
+                # The original PowerShell exports ended with a single CRLF
+                # after an LF-only body. Git normalizes that last line too.
+                if lf.endswith(b'\n'):
+                    hashes.add(hashlib.sha256(lf[:-1]+b'\r\n').hexdigest())
             assert h in hashes,file
         assert lock['cases']==[list(c) for c in cases()]
         for batch,row in cases():
@@ -142,6 +147,46 @@ def summarise(rows):
                     s.append(a)
     return s
 
+def family_plot(summary):
+    """Use independent signed scales for rate savings and PSNR increments."""
+    groups={(s['batch'],s['key'],s['track']):s['vs_v1'] for s in summary if s['level']=='family'}
+    keys=[(b,k) for b in batches for k in sorted({k for batch,k,t in groups if batch==b})]
+    h=146+len(keys)*36
+    out=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 {h}" width="1000" height="{h}">',
+         '<title>Family-balanced improvements over V1</title>',
+         '<rect width="100%" height="100%" fill="#fafbfd"/>',
+         '<g font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#162f47">']
+    def label(x,y,msg,style=''):
+        out.append(f'<text x="{x}" y="{y}" {style}>{escape(msg)}</text>')
+    label(22,33,'V2 vs V1  /  Results by family','font-size="21" font-weight="bold"')
+    label(22,69,'Split')
+    label(128,69,'Family')
+    for idx,(b,f) in enumerate(keys):
+        y=98+idx*36
+        if not idx or keys[idx-1][0]!=b:
+            out.append(f'<path d="M20 {y-19}H980" stroke="#bdcedc"/>')
+            label(22,y+5,dict(cross='Internal',replay='Replay',new='New')[b],'font-weight="bold"')
+        label(128,y+5,f)
+    for t,x,title,color in [('A',320,'EXP01   /   Bytes saved (%)','#007d73'),('B',666,'EXP02   /   PSNR gain (dB)','#2863a6')]:
+        label(x,69,title,'font-weight="bold"')
+        values=[v for (b,f,k),v in groups.items() if k==t]
+        lo,hi=min([0]+values),max([0]+values)
+        scale=205/(hi-lo or 1)
+        zero=x-scale*lo
+        out.append(f'<path d="M{zero:.2f} 80V{h-43}" stroke="#8699aa"/>')
+        for idx,k in enumerate(keys):
+            y=98+idx*36
+            val=groups.get((*k,t))
+            if val is None:
+                label(x+228,y+5,'—')
+                continue
+            left=zero+min(val,0)*scale
+            fill=color if val>=0 else '#b43f2a'
+            out.append(f'<rect x="{left:.2f}" y="{y-7}" width="{abs(val)*scale:.2f}" height="14" rx="2" fill="{fill}"/>')
+            label(x+228,y+5,f'{val:+.2%}' if t=='A' else f'{val:+.4f}',f'fill="{fill}"')
+    label(22,h-14,'Each column has its own scale. Positive values favor V2. Missing values are shown as a dash.','font-size="13"')
+    save('v2-families.svg','\n'.join(out+['</g></svg>']))
+
 def markdown(rows,summary,missing):
     def fmt(a,t):return f"{a:+.2%}" if t=='A' else f"{a:+.4f}"
     report=['# EXP01 / EXP02 第二轮泛化验证','',
@@ -156,7 +201,7 @@ def markdown(rows,summary,missing):
         num=sum(d['vs_v1']>1e-12 for d in fam)
         total=sum(5 for b,_ in cases() if b==batch)
         report.append(f"| {batches[batch]} | {t} | {r['matched']}/{total} | {fmt(r['vs_stock_v1'],t)} | {fmt(r['vs_stock_v2'],t)} | **{fmt(r['vs_v1'],t)}** | {num}/{len(fam)} | {r['win']}/{r['tie']}/{r['loss']} | {fmt(r['worst'],t)} | {r['wall_ratio']:.2f}× |")
-    report+=['','## 分家族增量','',
+    report+=['','## 分家族增量','','![各家族相对 V1 的增量](v2-families.svg)','',
        'A 的 BD-Rate 为负表示相同质量下码率降低。只对共同质量区间内至少四个配对点、实测码率随质量严格递增的场积分，按场和家族等权汇总比值。括号为可积分场数。','',
        '| 测试集 | 家族 | A 额外省字节 | A 实测质量差 | A BD-Rate | B 额外提升 | B 的 RMSE 降低 |',
        '|---|---|---|---|---|---|---|']
@@ -180,7 +225,18 @@ def markdown(rows,summary,missing):
             estimates=[reduce(fam[:i]+fam[i+1:]) for i in range(len(fam))]
             r=min((a for a in rows if (a['batch'],a['track'])==(b,t) and paired(a)),key=lambda v:v['gain'])
             report.append(f"| {batches[b]} | {t} | {fmt(min(estimates),t)} 至 {fmt(max(estimates),t)} | {r['field']} @ {r['target']} | {fmt(r['gain'],t)} |")
-    report+=['','## 消融与回退','']
+    report+=['','## 分目标增量','',
+        '每档单独对已配对的场和家族等权汇总。A 的列标题为 dB，B 的列标题为每个数值的比特数。','']
+    for t,points in targets.items():
+        report+=['| '+t+' | '+' | '.join(f'{p:g}' for p in points)+' |','|---|'+'---|'*len(points)]
+        for b in batches:
+            vals=[]
+            for p in points:
+                sample=[r for r in rows if (r['track'],r['batch'],r['target'])==(t,b,p) and paired(r)]
+                vals.append(fmt(summarise(sample)[-1]['vs_v1'],t) if sample else '—')
+            report.append('| '+batches[b]+' | '+' | '.join(vals)+' |')
+        report.append('')
+    report+=['## 消融与回退','']
     for batch in batches:
         a=[r for r in rows if paired(r) and r['batch']==batch and r['track']=='A']
         b=[r for r in rows if paired(r) and r['batch']==batch and r['track']=='B']
@@ -210,6 +266,7 @@ def main():
     summary=summarise(rows)
     table('v2-points.csv',rows)
     table('v2-summary.csv',summary)
+    family_plot(summary)
     markdown(rows,summary,missing)
     for r in summary:
         if r['level']=='all':print(r['track'],r['batch'],r['matched'],r['vs_v1'],r['loss'])
